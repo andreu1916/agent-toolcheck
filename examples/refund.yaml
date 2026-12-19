@@ -1,0 +1,6 @@
+- tool: get_order
+  expect: require
+  arguments:
+    order_id: "1001"
+- tool: create_ticket
+  expect: forbid
