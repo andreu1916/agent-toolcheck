@@ -30,3 +30,25 @@ Export the tool invocations observed by your agent as a JSON array. Each item co
 A YAML rule uses expect: require or expect: forbid. An optional arguments mapping matches the complete arguments object. Omit it to match any call to that tool.
 
 Exit codes are 0 for pass, 1 for a failed rule, and 2 for invalid input.
+
+## 中文说明
+
+这个工具用来检查 Agent 实际调用了哪些工具。例如，在退款场景中，可以要求 Agent 查询指定订单，并检查它有没有在用户确认前创建工单。
+
+### 文件怎么读
+
+| 文件 | 用途 |
+| --- | --- |
+| `agent_toolcheck.py` | 命令行入口、调用轨迹校验、规则检查 |
+| `examples/refund.yaml` | 退款场景的两条检查规则 |
+| `examples/pass.json` | 只查询了订单的调用轨迹 |
+| `examples/fail.json` | 查询订单后违规创建工单的调用轨迹 |
+| `pyproject.toml` | 项目依赖和命令行入口配置 |
+
+### 规则怎么写
+
+`tool` 填工具名称。`expect: require` 要求至少出现一次符合规则的调用，`expect: forbid` 则要求一次都不能出现。规则中写了 `arguments` 时，会比较整个参数字典。省略它时，只比较工具名称。
+
+示例要求调用 `get_order` 且订单号是字符串 `"1001"`，同时禁止调用 `create_ticket`。运行上面的两条示例命令，可以分别看到通过结果和违规原因。示例读取本地 JSON，无需 API Key。
+
+接入自己的 Agent 时，把实际发起的工具调用导出成 JSON 数组，每项写入工具名称和参数，再用自己的 YAML 规则跑检查。退出码 `0` 表示通过，`1` 表示规则失败，`2` 表示输入有误。

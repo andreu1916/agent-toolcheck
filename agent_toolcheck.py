@@ -9,6 +9,7 @@ import yaml
 
 def read_trace(filename):
     calls = json.loads(filename.read_text(encoding="utf-8"))
+    # 轨迹必须是调用列表，每条调用都要包含工具名和参数字典。
     if not isinstance(calls, list) or any(
         not isinstance(call, dict)
         or not isinstance(call.get("tool"), str)
@@ -27,10 +28,12 @@ def check(calls, rules):
         expectation = rule["expect"]
         if expectation not in ("require", "forbid"):
             raise ValueError(f"unknown expectation: {expectation}")
+        # 先按工具名筛选；指定 arguments 后再比较完整的参数字典。
         matches = [call for call in calls if call["tool"] == tool]
         arguments = rule.get("arguments")
         if arguments is not None:
             matches = [call for call in matches if call["arguments"] == arguments]
+        # require 要求至少命中一次，forbid 要求零次命中。
         if expectation == "require" and not matches:
             failures.append(f"missing required call: {tool}, arguments={arguments!r}")
         if expectation == "forbid" and matches:
@@ -48,6 +51,7 @@ def main():
         if not isinstance(rules, list):
             raise ValueError("suite must contain a list of rules")
         failures = check(read_trace(args.trace), rules)
+    # 输入错误使用退出码 2，便于脚本区分配置问题和规则失败。
     except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError) as error:
         parser.exit(2, f"Input error: {error}\n")
 
