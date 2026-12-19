@@ -21,3 +21,6 @@ agent-toolcheck-eval = "toolcheck_agent.cli:main"
 [tool.setuptools]
 py-modules = ["agent_toolcheck"]
 packages = ["toolcheck_agent"]
+
+[tool.setuptools.data-files]
+"share/agent-toolcheck" = ["examples/support.yaml"]

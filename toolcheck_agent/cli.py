@@ -1,6 +1,7 @@
 """Command-line entry point for scenario evaluation."""
 
 import argparse
+import sys
 from pathlib import Path
 
 import yaml
@@ -19,7 +20,7 @@ def main(argv=None):
         command.add_argument("--provider", choices=["deepseek", "qwen", "openai"])
         command.add_argument("--html", type=Path)
         command.add_argument("--case", help="Run just one scenario ID")
-        command.add_argument("suite", type=Path, nargs="?", default=Path("examples/support.yaml"))
+        command.add_argument("suite", type=Path, nargs="?", default=None)
         command.add_argument("--model", help="Provider model ID; omit for offline replay")
         command.add_argument("--output", type=Path, help="Save a JSON report")
     run.add_argument("--prompt", type=Path)
@@ -30,7 +31,10 @@ def main(argv=None):
         if args.provider and not args.model:
             raise ValueError("--provider requires --model")
         provider = args.provider or "openai"
-        cases = load_suite(args.suite)
+        suite = args.suite or Path("examples/support.yaml")
+        if args.suite is None and not suite.exists():
+            suite = Path(sys.prefix) / "share" / "agent-toolcheck" / "support.yaml"
+        cases = load_suite(suite)
         if args.case:
             cases = [case for case in cases if case["id"] == args.case]
             if not cases:

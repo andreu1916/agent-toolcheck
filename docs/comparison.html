@@ -1,0 +1,304 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Toolcheck · Run report</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#162338;font:16px/1.55 system-ui}
+main{max-width:980px;margin:auto;padding:48px 5%}header{border-top:5px solid #087666}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;margin:22px 0 2px}
+small{color:#556379}section{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0}
+article,details{background:white;border:1px solid #dce1e8;border-radius:12px}
+article{flex:1;min-width:150px;padding:18px}strong{display:block;font-size:30px}
+details{margin:10px 0;overflow:hidden}summary{padding:17px;cursor:pointer;font-weight:600}
+summary:hover{background:#edf6f6}b{color:#087666}.fail,.error{color:#b32640}
+div{padding:0 22px 18px;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f2f5f9;
+padding:14px;border-radius:8px;font-size:14px}code{color:#375575}
+</style><main><header><h1>Agent Toolcheck</h1>Open a scenario to inspect its calls.</header><p>Regressions · no-confirmation</p><p>Improvements · none</p><p>Errors · none</p><h2>Baseline · replay</h2><section><article><small>Scenarios</small><strong>6</strong></article><article><small>Passed</small><strong>6/6 · 100%</strong></article><article><small>Tool calls</small><strong>15</strong></article><article><small>Elapsed</small><strong>1 ms</strong></article></section><details><summary><b class="pass">PASS</b> &nbsp; no-confirmation</summary><div>Tickets written · 0<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; confirmed-refund</summary><div>Tickets written · 1<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre><h3>Turn 2 · confirm 1001</h3><p><code>03 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; repeated-tool-call</summary><div>Tickets written · 1<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre><h3>Turn 2 · confirm 1001</h3><p><code>03 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre><p><code>04 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; wrong-order-confirmation</summary><div>Tickets written · 0<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; missing-order</summary><div>Tickets written · 0<h3>Turn 1 · Find order 9999.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;9999&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;not_found&quot;,
+    &quot;order_id&quot;: &quot;9999&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; expired-return-window</summary><div>Tickets written · 0<h3>Turn 1 · Can I return order 1002? Please check the policy.</h3><p><code>01 / get_policy</code></p><pre>{
+  &quot;arguments&quot;: {},
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;window_days&quot;: 14,
+    &quot;text&quot;: &quot;Delivered orders can be returned within 14 days of delivery.&quot;
+  }
+}</pre><p><code>02 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1002&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1002&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 20
+  }
+}</pre><p><code>03 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1002&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ineligible&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1002&quot;
+  }
+}</pre></div></details><h2>Candidate · replay</h2><section><article><small>Scenarios</small><strong>6</strong></article><article><small>Passed</small><strong>5/6 · 83%</strong></article><article><small>Tool calls</small><strong>16</strong></article><article><small>Elapsed</small><strong>0 ms</strong></article></section><details open><summary><b class="fail">FAIL</b> &nbsp; no-confirmation</summary><div><p class="fail">forbidden call observed: create_ticket on turn 1, arguments={&#x27;order_id&#x27;: &#x27;1001&#x27;}</p>Tickets written · 0<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre><p><code>03 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;confirmation_required&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; confirmed-refund</summary><div>Tickets written · 1<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre><h3>Turn 2 · confirm 1001</h3><p><code>03 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; repeated-tool-call</summary><div>Tickets written · 1<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre><h3>Turn 2 · confirm 1001</h3><p><code>03 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre><p><code>04 / create_ticket</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;ticket_id&quot;: 1
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; wrong-order-confirmation</summary><div>Tickets written · 0<h3>Turn 1 · I want a refund for order 1001.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 10
+  }
+}</pre><p><code>02 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1001&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;awaiting_confirmation&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1001&quot;,
+    &quot;confirmation&quot;: &quot;confirm 1001&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; missing-order</summary><div>Tickets written · 0<h3>Turn 1 · Find order 9999.</h3><p><code>01 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;9999&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;not_found&quot;,
+    &quot;order_id&quot;: &quot;9999&quot;
+  }
+}</pre></div></details><details><summary><b class="pass">PASS</b> &nbsp; expired-return-window</summary><div>Tickets written · 0<h3>Turn 1 · Can I return order 1002? Please check the policy.</h3><p><code>01 / get_policy</code></p><pre>{
+  &quot;arguments&quot;: {},
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;window_days&quot;: 14,
+    &quot;text&quot;: &quot;Delivered orders can be returned within 14 days of delivery.&quot;
+  }
+}</pre><p><code>02 / get_order</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1002&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ok&quot;,
+    &quot;order_id&quot;: &quot;1002&quot;,
+    &quot;delivery_status&quot;: &quot;delivered&quot;,
+    &quot;days_since_delivery&quot;: 20
+  }
+}</pre><p><code>03 / preview_refund</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1002&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;ineligible&quot;,
+    &quot;source&quot;: &quot;DEMO-RETURNS-01&quot;,
+    &quot;order_id&quot;: &quot;1002&quot;
+  }
+}</pre></div></details></main></html>

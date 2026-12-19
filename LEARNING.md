@@ -100,3 +100,11 @@ git push -u origin test/in-transit-refund
 - [ ] 演示离线基线全通过，再演示候选未确认就调用工具的回归。
 - [ ] 从报告中定位具体轮次和工具结果，打开业务代码解释为什么数据库里没有工单。
 - [ ] 展示你自己的 PR，说明它补了哪个业务场景、如何测试，以及合并后 CI 如何重复验证。
+
+## 7. 扩展到自己的 Agent
+
+- [ ] 跑 [SDK 示例](examples/sdk_demo.py)，把规则中的订单号改成 1002，核对 AssertionError 和报告。
+- [ ] 阅读 [异步和报告测试](tests/test_extensions.py)，说明上下文变量如何隔离一次调用。
+- [ ] 跑 [框架示例](examples/framework_demo.py)，对比直接调用工具和从图节点调用时的 trace。
+- [ ] 按 [中文手册](README.zh-CN.md) 选一种模型跑单条用例，再用两套提示词做对比。记录本次实际调用的轮次、耗时和 Token 数。
+- [ ] 查看 [CI](.github/workflows/test.yml)，指出哪些测试能离线验证，哪些行为需要模型服务才能确认。

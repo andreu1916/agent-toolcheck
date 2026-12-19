@@ -1,4 +1,5 @@
 """Record explicitly instrumented sync and async Python tools."""
+from contextlib import contextmanager
 import inspect
 import json
 from contextvars import ContextVar
@@ -35,8 +36,6 @@ def _wrap(fn, invoke):
 
 def tool(fn):
     """Capture a tool call inside the nearest monitor."""
-    from contextlib import contextmanager
-
     @contextmanager
     def invoke(args, kwargs):
         if _active.get() is None:
@@ -57,8 +56,6 @@ def tool(fn):
 
 def monitor(fn=None, *, output="trace.json", rules=None, html="report.html"):
     """Record a single invocation. Use separate paths for concurrent runs."""
-    from contextlib import contextmanager
-
     if fn is None:
         return lambda target: monitor(target, output=output, rules=rules, html=html)
 
@@ -73,7 +70,7 @@ def monitor(fn=None, *, output="trace.json", rules=None, html="report.html"):
             yield lambda value: value
         finally:
             _active.reset(token)
-        Path(output).write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
+            Path(output).write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
         failures = check(trace, rules or [])
         if html:
             render({"model": "python", "results": [{

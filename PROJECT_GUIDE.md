@@ -23,10 +23,24 @@
 | [examples/support.yaml](examples/support.yaml) | 六个完整场景，定义用户对话、断言、预期工单数和离线模型输出。候选回放模拟一次违规调用。 |
 | [examples/prompts/baseline.txt](examples/prompts/baseline.txt) | 真实模型基线提示词，要求完成预览并取得确认后再创建工单。 |
 | [examples/prompts/candidate.txt](examples/prompts/candidate.txt) | 真实模型候选提示词，故意要求预览后立即尝试建单，用来观察评测是否能捕获违规。 |
-| [tests/test_evaluation.py](tests/test_evaluation.py) | 四项测试，覆盖基线对比、确认与幂等、轨迹筛选，以及模拟 OpenAI 客户端的工具结果回传。 |
-| [.github/workflows/test.yml](.github/workflows/test.yml) | GitHub Actions 配置。push 或 PR 时在 Python 3.10 和 3.12 上安装项目、运行单元测试和离线基线。 |
+| [tests/test_evaluation.py](tests/test_evaluation.py) | 核心测试，覆盖基线对比、确认与幂等、轨迹筛选，以及模拟 OpenAI 客户端的工具结果回传。 |
+| [.github/workflows/test.yml](.github/workflows/test.yml) | GitHub Actions 配置。push 或 PR 时在 Python 3.10 和 3.12 上安装项目、运行单元测试、离线基线、SDK 和框架集成示例。 |
 
 `comparison.json` 是运行后生成的本地报告。评测用的是内存 SQLite，仓库中没有数据库文件。
+
+## 新增的 SDK、模型和报告文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [README.zh-CN.md](README.zh-CN.md) | 中文安装、报告阅读和模型接入手册。 |
+| [sdk.py](toolcheck_agent/sdk.py) | 用上下文变量隔离每次调用，为同步和异步函数提供 monitor 和 tool 装饰器。 |
+| [callbacks.py](toolcheck_agent/callbacks.py) | 接收 LangChain / LangGraph 工具事件，按 run_id 关联结果和错误。 |
+| [providers.py](toolcheck_agent/providers.py) | 连接 DeepSeek 和通义千问，将统一的工具调用轨迹转换成 Chat Completions 消息。OpenAI Responses 仍由 agent.py 处理。 |
+| [report.py](toolcheck_agent/report.py) | 将运行结果渲染为独立的 HTML，转义工具输出，显示回归和每轮参数。 |
+| [sdk_demo.py](examples/sdk_demo.py) | 给自定义 Python 函数加监控和规则检查。 |
+| [framework_demo.py](examples/framework_demo.py) | 运行 LangChain 工具和编译后的 LangGraph 图，并检查回调轨迹。 |
+| [test_extensions.py](tests/test_extensions.py) | 验证异步 SDK、报告内容和模拟的 Chat Completions 接口。 |
+| [docs/README.md](docs/README.md) · [demo.gif](docs/demo.gif) · [comparison.html](docs/comparison.html) | 演示文件索引、离线轨迹动画和完整示例报告。 |
 
 ## 两个命令怎么选
 
