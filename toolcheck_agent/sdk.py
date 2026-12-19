@@ -54,11 +54,11 @@ def tool(fn):
 
 
 def monitor(fn=None, *, output="trace.json", rules=None, html="report.html",
-            redact_fields=(), mask=True):
+            redact_fields=(), mask=True, order_id_mode="mask"):
     """检查原始调用，写出脱敏后的轨迹和报告，并保留上一次结果。"""
     if fn is None:
         return lambda target: monitor(target, output=output, rules=rules, html=html,
-                                      redact_fields=redact_fields, mask=mask)
+                                      redact_fields=redact_fields, mask=mask, order_id_mode=order_id_mode)
 
     @contextmanager
     def invoke(args, kwargs):
@@ -84,7 +84,7 @@ def monitor(fn=None, *, output="trace.json", rules=None, html="report.html",
                 "failures": failures, "trace": trace, "duration_ms": round((perf_counter()-start)*1000),
             }]}
             if mask:
-                report = redact([rules, report], redact_fields)[1]
+                report = redact([rules, report], redact_fields, order_id_mode=order_id_mode)[1]
             save_reports(output, html, report, trace_only=True)
         if failures:
             raise AssertionError("\n".join(report["results"][0]["failures"]))

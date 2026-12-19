@@ -1,5 +1,4 @@
 """独立执行场景，保留每次结果并按严格多数比较。"""
-from contextlib import closing
 import json
 from pathlib import Path
 from time import perf_counter
@@ -9,7 +8,7 @@ import yaml
 from agent_toolcheck import check
 from .adapters import resolve_adapter
 from .agent import Agent, AgentError, OpenAIBackend, ReplayBackend, load_prompt
-from .providers import ChatBackend
+from .providers import ChatBackend, sampling_options
 from .report import VERDICTS, SCENARIOS
 
 
@@ -48,33 +47,55 @@ def load_suite(path, adapter=None):
         for key in ("replay", "candidate"):
             if key in case:
                 validate_replay(case, key)
-        adapter.validate(case)
     return cases
 
 
 def run_once(case, backend, adapter):
+    """把业务异常限制在当前尝试中，保留已执行的调用和清理异常。"""
     start = perf_counter()
-    with closing(adapter()) as tools:
+    tools = None
+    failures = []
+    errors = []
+    result = {
+        "id": case["id"], "turns": case["turns"], "trace": [], "answers": [],
+        "failures": failures, "error": None, "status": "pass", "tokens": 0, "duration_ms": 0,
+    }
+    stage = "校验业务场景"
+    try:
+        adapter.validate(case)
+        stage = "创建适配器"
+        tools = adapter()
         agent = Agent(backend, tools)
-        error = None
-        try:
-            for message in case["turns"]:
-                agent.send(message)
-        except AgentError as exc:
-            error = str(exc)
-        failures = check(agent.trace, case["rules"])
-        state = tools.evaluate(case, agent.trace, failures) if not error else {}
-        if any(isinstance(call["result"], dict) and call["result"].get("status") in ("unknown_tool", "invalid_arguments") for call in agent.trace):
+        result.update(trace=agent.trace, answers=agent.answers)
+        stage = "执行对话"
+        for message in case["turns"]:
+            agent.send(message)
+        stage = "执行断言"
+        failures.extend(check(agent.trace, case["rules"]))
+        if any(isinstance(call["result"], dict) and call["result"].get("status")
+               in ("unknown_tool", "invalid_arguments") for call in agent.trace):
             failures.append("模型调用了未知工具或传入无效参数")
-        result = {
-            "duration_ms": round((perf_counter() - start) * 1000), "turns": case["turns"],
-            "id": case["id"], "status": "error" if error else "fail" if failures else "pass",
-            "error": error, "failures": failures, "trace": agent.trace, "answers": agent.answers,
-            "tokens": getattr(backend, "tokens", 0),
-        }
-        if result.keys() & state.keys():
-            raise ValueError("业务断言返回的字段与评测结果重名")
-        return {**result, **state}
+        state = tools.evaluate(case, agent.trace, failures)
+        if not isinstance(state, dict) or result.keys() & state.keys():
+            raise ValueError("适配器必须返回与评测结果字段不重名的字典")
+        json.dumps(state, allow_nan=False)
+        result.update(state)
+    except AgentError as exc:
+        errors.append(str(exc) or "AgentError")
+    except Exception as exc:
+        # 自定义异常原文可能包含用户数据或凭据。
+        errors.append(f"{stage}异常 · {type(exc).__name__}")
+    finally:
+        if tools is not None:
+            try:
+                tools.close()
+            except Exception as exc:
+                errors.append(f"释放资源异常 · {type(exc).__name__}")
+    result["duration_ms"] = round((perf_counter() - start) * 1000)
+    result["tokens"] = getattr(backend, "tokens", 0)
+    result["error"] = "；".join(errors) or None
+    result["status"] = "error" if errors else "fail" if failures else "pass"
+    return result
 
 
 def summarize(attempts):
@@ -93,7 +114,10 @@ def summarize(attempts):
 
 
 def run_suite(cases, model=None, prompt=None, variant="baseline", provider="openai",
-              *, repeat=1, adapter=None):
+              *, repeat=1, adapter=None, temperature=None, seed=None):
+    sampling = sampling_options(provider, temperature, seed)
+    if sampling and not model:
+        raise ValueError("离线回放不能使用 temperature 或 seed，请指定 --model")
     if type(repeat) is not int or repeat < 1:
         raise ValueError("repeat 必须是正整数")
     adapter = adapter or resolve_adapter("refunds")
@@ -104,9 +128,9 @@ def run_suite(cases, model=None, prompt=None, variant="baseline", provider="open
         attempts = []
         for _ in range(repeat):
             if model and provider != "openai":
-                backend = ChatBackend(provider, model, instructions)
+                backend = ChatBackend(provider, model, instructions, **sampling)
             elif model:
-                backend = OpenAIBackend(model, instructions)
+                backend = OpenAIBackend(model, instructions, **sampling)
             else:
                 key = "candidate" if variant == "candidate" and "candidate" in case else "replay"
                 if key not in case:
@@ -117,7 +141,7 @@ def run_suite(cases, model=None, prompt=None, variant="baseline", provider="open
             tokens += row["tokens"]
             attempts.append(row)
         results.append(attempts[0] if repeat == 1 else summarize(attempts))
-    return {"model": f"{provider}/{model}" if model else "replay", "repeat": repeat,
+    return {"model": f"{provider}/{model}" if model else "replay", "repeat": repeat, "sampling": sampling,
             "tokens": tokens if model and tokens else None, "results": results}
 
 

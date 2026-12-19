@@ -32,3 +32,9 @@ python -m build
 ```
 
 在新虚拟环境中安装生成的 wheel，并从仓库外运行 `agent-toolcheck run`。核对许可证、版本和内置场景。由维护者在自动化测试通过后给同一提交打版本标签，发布 wheel 与源码包。
+
+## PyPI 首次发布与重试
+
+在 PyPI 的可信发布设置中登记项目名 agent-toolcheck、用户 andreu1916、仓库 agent-toolcheck、工作流 publish.yml、环境 pypi。GitHub 正式发行后，[发布工作流](.github/workflows/publish.yml) 会下载该标签的 wheel 与源码包，使用短期身份凭据上传。后续任务从 PyPI 安装同一版本并执行内置场景。
+
+如果首次发布缺少授权，维护者完成授权后可在 GitHub Actions 的“发布到 PyPI”页面手动运行工作流，输入已经发布的标签。核对安装验证成功后，再把该版本的 PyPI 安装命令标为可用。[可信发布配置说明](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)

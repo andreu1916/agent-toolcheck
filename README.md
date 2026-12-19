@@ -10,6 +10,15 @@ Agent Toolcheck 记录工具名称、参数和返回结果，按 YAML 规则逐�
 
 ![离线回放，订单 1001 在确认前触发了创建工单的请求，后端已拦截](docs/demo.gif)
 
+## 安装发行版
+
+Python 3.10 及以上可直接安装 [v0.3.1 的 wheel](https://github.com/andreu1916/agent-toolcheck/releases/tag/v0.3.1)。下面两行可在仓库外运行。
+
+```sh
+python -m pip install https://github.com/andreu1916/agent-toolcheck/releases/download/v0.3.1/agent_toolcheck-0.3.1-py3-none-any.whl
+agent-toolcheck run --html report.html
+```
+
 ## 五分钟体验
 
 准备 Python 3.10 或更高版本及 Git。在虚拟环境中执行以下命令即可离线体验，无需模型密钥。
@@ -85,6 +94,17 @@ agent-toolcheck compare --provider deepseek --model deepseek-flash --baseline-pr
 ```
 
 项目附带的候选提示词故意要求提前尝试创建工单，供回归测试使用。每个场景使用独立内存数据库。真实模型会自己决定调用顺序，因此结果可能与离线演示不同。
+
+## 调试评测结果
+
+工具抛出异常时，该次尝试标记为 `error`，保留轮次、工具名、异常类型和此前调用。其他场景及后续重复继续执行。命令结束后返回 2。用 `--order-id-mode alias` 可以区分不同订单，同时隐藏原始订单号。
+
+```sh
+agent-toolcheck compare --order-id-mode alias --html debug.html
+agent-toolcheck run examples/rooms.yaml --adapter rooms --provider qwen --model qwen-plus --temperature 0 --seed 42 --repeat 3
+```
+
+第二条命令需要通义千问密钥并会产生用量。采样参数适用范围、跨报告别名和异常排查见 [使用手册](README.zh-CN.md)。[DeepSeek 温度为零的实测记录](docs/runs/sampling.json)
 
 ## 参与开发
 

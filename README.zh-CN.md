@@ -96,3 +96,34 @@ agent-toolcheck run --redact-field customer --redact-field address --html report
 装饰器使用 `@monitor(redact_fields=["customer", "address"])`。回调使用 `recorder.snapshot(["customer"])`。内存中的原始轨迹、模型收到的消息和以往归档仍保持原值。自由文本和其他格式可能遗漏，公开前请复核。受控模拟数据可用 `--no-redact` 或 `@monitor(mask=False)` 保留原值，脱敏后不宜再做原值匹配。
 
 同一进程中的线程和异步任务共用输出路径时，写入会依次进行，旧结果移入同目录的 `.toolcheck-history`。不同进程应使用各自的文件名。
+
+## 单次异常和故障排查
+
+适配器校验、实例化、对话、工具、业务断言和关闭资源时的普通异常都局限在当次尝试。工具执行失败时，可从 `trace` 查看已完成的调用和出错的工具，其结果包含 `status: error` 和异常类型。自定义工具异常文本可能包含业务数据，报告只保留异常类型。主错误和关闭资源时的错误都会保留。
+
+命令继续执行剩余场景和重复次数。遇到运行错误，最终退出码为 2。对比报告还会在 `errors` 中列出场景编号。语法错误、全局参数冲突、缺少服务配置等启动问题仍会中止命令。用户主动中断也会正常生效。
+
+## 控制模型采样
+
+```sh
+agent-toolcheck run examples/rooms.yaml --adapter rooms --case availability-only --provider deepseek --model deepseek-flash --temperature 0 --repeat 2 --html sample.html
+agent-toolcheck compare --provider qwen --model qwen-plus --temperature 0 --seed 42 --repeat 3 --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --output comparison.json
+```
+
+| 接口 | temperature | seed |
+| --- | --- | --- |
+| [DeepSeek 对话](https://api-docs.deepseek.com/api/create-chat-completion/) | 0 至 2 | 当前适配器拒绝传入 |
+| [通义千问兼容接口](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions/) | 大于等于 0 且小于 2 | 0 至 2147483647 的整数 |
+| [OpenAI Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) | 0 至 2，取决于模型支持 | 当前适配器拒绝传入 |
+
+省略时沿用服务商默认参数。指定后，两版提示词的每一次请求都传入相同参数。JSON 的 sampling 与 HTML 报告记录请求配置。模型实现或服务端版本的变化仍可能造成差异。离线回放不接受采样参数。
+
+## 让脱敏后的订单可对照
+
+默认 `--order-id-mode mask` 完全隐藏订单号。使用 `--order-id-mode alias` 时，同一报告中的基线、候选、参数和失败信息会使用一致的订单别名。每次导出默认生成新的随机密钥。需要跨报告对照时，可在本机配置高强度私密环境变量 `TOOLCHECK_ALIAS_KEY` 并在多次运行间复用。不要上传此值。
+
+```sh
+agent-toolcheck compare --order-id-mode alias --output comparison.json --html report.html
+```
+
+SDK 使用 `@monitor(order_id_mode="alias")`。框架回调使用 `recorder.snapshot(order_id_mode="alias")`。别名只针对订单号。显式指定 `--redact-field order_id` 会优先完全隐藏。密钥和手机号仍按默认规则处理。

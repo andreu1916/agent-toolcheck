@@ -63,6 +63,9 @@ def render(report, path):
         duration = sum(item.get("duration_ms", 0) for item in attempts)
         model = {"replay": "离线回放", "python": "本地 Python"}.get(group["model"], group["model"])
         parts.append(f'<h2>{title} · {show(model)}</h2><section>')
+        for name, value in group.get("sampling", {}).items():
+            label = {"temperature": "采样温度", "seed": "随机种子"}.get(name, name)
+            parts.append(f"<article><small>{show(label)}</small><strong>{show(value)}</strong></article>")
         metrics = [("场景数", len(rows)), ("工具调用次数", calls), ("累计耗时", f"{duration} 毫秒")]
         if rows and rows[0]["status"] != "recorded":
             metrics.insert(1, ("通过数及通过率", f"{passed}/{len(rows)} · {passed/len(rows):.0%}"))

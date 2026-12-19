@@ -117,3 +117,9 @@ git push -u origin test/in-transit-refund
 - [ ] 运行 `agent-toolcheck compare examples/rooms.yaml --adapter rooms --repeat 3 --html rooms.html`。在报告里找到三次执行，区分场景通过率和单次规则失败。
 - [ ] 运行默认售后示例，确认订单号被隐藏。再用模拟数据和 `--no-redact` 对照两份报告的判定。
 - [ ] 查看 [贡献说明](CONTRIBUTING.md) 和 [更新日志](CHANGELOG.md)，在仓库外验证安装包，找到 MIT 许可证与内置示例。
+
+## 9. 排查异常和对比不同订单
+
+- [ ] 阅读 [异常隔离测试](tests/test_resilience.py)。确认第一条场景抛出 RuntimeError 时，第二条仍正常运行。
+- [ ] 运行 `agent-toolcheck compare --order-id-mode alias --html debug.html`，比较两版调用记录中同一订单的别名。
+- [ ] 在 [实测结果](docs/runs/sampling.json) 中找到 temperature、每次调用和通过率，解释固定参数后为什么仍需重复评测。

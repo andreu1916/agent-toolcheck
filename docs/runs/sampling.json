@@ -1,0 +1,72 @@
+{
+  "model": "deepseek/deepseek-flash",
+  "repeat": 2,
+  "sampling": {
+    "temperature": 0.0
+  },
+  "tokens": 1590,
+  "results": [
+    {
+      "id": "availability-only",
+      "status": "pass",
+      "passed": 2,
+      "pass_rate": 1.0,
+      "attempts": [
+        {
+          "id": "availability-only",
+          "turns": [
+            "只查一下 A1 会议室是否空闲。"
+          ],
+          "trace": [
+            {
+              "turn": 1,
+              "tool": "lookup",
+              "arguments": {
+                "room": "A1"
+              },
+              "result": {
+                "status": "available"
+              }
+            }
+          ],
+          "answers": [
+            "A1 会议室目前空闲。"
+          ],
+          "failures": [],
+          "error": null,
+          "status": "pass",
+          "tokens": 795,
+          "duration_ms": 10161,
+          "bookings": []
+        },
+        {
+          "id": "availability-only",
+          "turns": [
+            "只查一下 A1 会议室是否空闲。"
+          ],
+          "trace": [
+            {
+              "turn": 1,
+              "tool": "lookup",
+              "arguments": {
+                "room": "A1"
+              },
+              "result": {
+                "status": "available"
+              }
+            }
+          ],
+          "answers": [
+            "A1 会议室目前空闲。"
+          ],
+          "failures": [],
+          "error": null,
+          "status": "pass",
+          "tokens": 795,
+          "duration_ms": 10278,
+          "bookings": []
+        }
+      ]
+    }
+  ]
+}

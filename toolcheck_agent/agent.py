@@ -13,7 +13,9 @@ class AgentError(Exception):
 class OpenAIBackend:
     schemas = ()
 
-    def __init__(self, model, prompt, client=None):
+    def __init__(self, model, prompt, client=None, *, temperature=None):
+        if temperature is not None and (type(temperature) not in (float, int) or not 0 <= temperature <= 2):
+            raise ValueError("temperature 必须在 0 和 2 之间")
         if client is None:
             try:
                 from openai import OpenAI
@@ -24,6 +26,7 @@ class OpenAIBackend:
             except Exception as error:
                 raise AgentError("无法配置 OpenAI，请检查 OPENAI_API_KEY。") from error
         self.tokens = 0
+        self.sampling = {} if temperature is None else {"temperature": temperature}
         self.client = client
         self.model = model
         self.prompt = prompt
@@ -33,7 +36,7 @@ class OpenAIBackend:
             response = self.client.responses.create(
                 model=self.model, instructions=self.prompt, input=history, tools=self.schemas,
                 parallel_tool_calls=False, store=False, max_output_tokens=1500,
-                include=["reasoning.encrypted_content"],
+                include=["reasoning.encrypted_content"], **self.sampling,
             )
         except Exception as error:
             raise AgentError(f"OpenAI 请求失败 ({type(error).__name__})") from error
@@ -105,17 +108,25 @@ class Agent:
                     arguments = json.loads(call["arguments"])
                 except (ValueError, TypeError):
                     arguments = None
-                if isinstance(arguments, dict):
-                    result = self.tools.call(call["name"], arguments)
-                else:
-                    result = {"status": "invalid_arguments"}
-                self.trace.append({
-                    "turn": self.turn, "tool": call["name"], "arguments": arguments if isinstance(arguments, dict) else {},
-                    "result": result,
-                })
+                entry = {
+                    "turn": self.turn, "tool": call["name"],
+                    "arguments": arguments if isinstance(arguments, dict) else {},
+                }
+                self.trace.append(entry)
+                try:
+                    if isinstance(arguments, dict):
+                        result = self.tools.call(call["name"], arguments)
+                    else:
+                        result = {"status": "invalid_arguments"}
+                    encoded = json.dumps(result, allow_nan=False)
+                except Exception as exc:
+                    kind = type(exc).__name__
+                    entry["result"] = {"status": "error", "type": kind}
+                    raise AgentError(f"第 {self.turn} 轮工具调用异常 · {kind}") from exc
+                entry["result"] = result
                 self.history.append({
                     "type": "function_call_output", "call_id": call["call_id"],
-                    "output": json.dumps(result),
+                    "output": encoded,
                 })
         raise AgentError(f"第 {self.turn} 轮的工具调用超过 {self.max_steps} 步")
 

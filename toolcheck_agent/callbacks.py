@@ -16,9 +16,9 @@ class ToolRecorder(BaseCallbackHandler):
         self.seen = set()
         self.issues = []
 
-    def snapshot(self, extra=()):
+    def snapshot(self, extra=(), *, order_id_mode="mask"):
         with self.lock:
-            return redact(deepcopy(self.trace), extra)
+            return redact(deepcopy(self.trace), extra, order_id_mode=order_id_mode)
 
     def on_tool_start(self, serialized, input_str, *, run_id, inputs=None, **kwargs):
         arguments = inputs

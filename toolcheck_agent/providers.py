@@ -11,6 +11,23 @@ PROVIDERS = {
 }
 
 
+def sampling_options(provider, temperature, seed):
+    options = {}
+    if temperature is not None:
+        if type(temperature) not in (float, int) or not 0 <= temperature <= 2:
+            raise ValueError("temperature 必须在 0 和 2 之间")
+        if provider == "qwen" and temperature == 2:
+            raise ValueError("通义千问要求 temperature 小于 2")
+        options["temperature"] = temperature
+    if seed is not None:
+        if provider != "qwen":
+            raise ValueError(f"当前 {provider} 接口未提供 seed，请改用 --temperature 或切换到 qwen")
+        if type(seed) is not int or not 0 <= seed < 2**31:
+            raise ValueError("seed 必须是 0 至 2147483647 之间的整数")
+        options["seed"] = seed
+    return options
+
+
 def chat_messages(prompt, history):
     messages = [{"role": "system", "content": prompt}]
     for item in history:
@@ -32,7 +49,8 @@ def chat_messages(prompt, history):
 
 
 class ChatBackend:
-    def __init__(self, provider, model, prompt):
+    def __init__(self, provider, model, prompt, *, temperature=None, seed=None):
+        self.sampling = sampling_options(provider, temperature, seed)
         self.tokens = 0
         self.provider = provider
         self.model = model
@@ -51,7 +69,7 @@ class ChatBackend:
         ]
         payload = {
             "model": self.model, "messages": chat_messages(self.prompt, history),
-            "tools": tools, "max_tokens": 1024,
+            "tools": tools, "max_tokens": 1024, **self.sampling,
         }
         if self.provider == "deepseek":
             payload["thinking"] = {"type": "disabled"}

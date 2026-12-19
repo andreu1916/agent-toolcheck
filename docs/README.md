@@ -80,3 +80,9 @@
 DeepSeek 在“只查一下 A1 会议室是否空闲”场景独立运行三次，均调用一次查询工具，实际预约列表均为空。通过 3/3，共使用 2,385 Token。本次只覆盖这一个模型场景。原有售后报告保留当时的虚构订单和原始失败信息，新导出文件默认脱敏。
 
 复现命令为 `agent-toolcheck run examples/rooms.yaml --adapter rooms --provider deepseek --model deepseek-flash --case availability-only --repeat 3 --html rooms.html`。若模型执行出错，检查每次 attempts 中的 error 字段。回调收到重复编号或找不到开始事件时，查看 recorder.issues。
+
+## v0.3.1 异常隔离复盘
+
+在会议室适配器的 reserve 中抛出 RuntimeError，旧版本直接终止整个场景集。修复后，预约场景第 2 轮留下 error 记录和异常类型，随后只查询空闲状态的场景通过。重复运行、关闭资源时再次报错和中断信号都纳入了 [回归测试](../tests/test_resilience.py)。
+
+[采样记录](runs/sampling.json) · [中文报告](sampling.html)。本轮 DeepSeek 指定 temperature 为 0，独立查询两次均通过，合计 1,590 Token。通义千问的 seed 由模拟请求检查透传，尚未使用真实通义千问账号验证。

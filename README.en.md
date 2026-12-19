@@ -6,7 +6,7 @@ Test Python agent tool calls against YAML rules. Compare prompt versions, inspec
 
 ## Install and try it
 
-Use Python 3.10+ in a virtual environment.
+Use Python 3.10+ in a virtual environment. Install the [release wheel](https://github.com/andreu1916/agent-toolcheck/releases/download/v0.3.1/agent_toolcheck-0.3.1-py3-none-any.whl) directly with pip or clone the source for all examples.
 
 ```sh
 git clone https://github.com/andreu1916/agent-toolcheck.git
@@ -59,3 +59,11 @@ Live requests consume API credits. Each case uses a strict majority of independe
 ## Privacy
 
 Rules use original values. CLI and SDK exports mask known credential fields, common phone patterns and order IDs by default. Add `--redact-field customer` or `@monitor(redact_fields=["customer"])`. Use `--no-redact` or `mask=False` only for controlled fixtures. Free text may contain other personal data. Inspect exports before sharing. The model receives the original input. Previously saved reports in `.toolcheck-history` retain the content of the previous file.
+
+## Troubleshooting and sampling
+
+An exception during scenario validation, setup, tool execution, assertions or cleanup marks the attempt as an error. The report includes the exception type and earlier tool calls. Remaining attempts and cases continue. A failed tool call appears in the trace with status `error`. Errors take priority over a majority verdict.
+
+Use `--temperature 0` on supported live models. Qwen also accepts `--seed 42`. The CLI rejects unsupported seeds. The JSON and HTML reports include the requested settings. Provider changes can affect reproducibility.
+
+Use `--order-id-mode alias` for consistent order labels in a single comparison. Set a private `TOOLCHECK_ALIAS_KEY` for repeatable labels across reports. Explicitly redacting the order field overrides aliases.

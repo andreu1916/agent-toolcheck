@@ -95,18 +95,21 @@ def main():
         return evaluate()
     parser = ChineseParser(description=__doc__, epilog="更多用法：agent-toolcheck run --help 或 agent-toolcheck compare --help")
     parser.add_argument("--redact-field", action="append", default=[], help="额外隐藏的字段")
+    parser.add_argument("--order-id-mode", choices=["mask", "alias"], default="mask", help="订单号脱敏方式")
     parser.add_argument("--no-redact", action="store_true", help="显示原始错误参数")
     parser.add_argument("suite", type=Path, help="YAML 规则文件")
     parser.add_argument("trace", type=Path, help="JSON 调用轨迹文件")
     args = parser.parse_args()
     try:
+        if args.no_redact and (args.redact_field or args.order_id_mode == "alias"):
+            raise ValueError("关闭脱敏后不能指定字段或别名")
         rules = yaml.safe_load(args.suite.read_text(encoding="utf-8"))
         if not isinstance(rules, list):
             raise ValueError("规则文件必须包含规则列表")
         calls = read_trace(args.trace)
         failures = check(calls, rules)
         if not args.no_redact:
-            failures = redact([calls, rules, failures], args.redact_field)[2]
+            failures = redact([calls, rules, failures], args.redact_field, order_id_mode=args.order_id_mode)[2]
     # 输入错误使用退出码 2，便于脚本区分配置问题和规则失败。
     except yaml.YAMLError:
         parser.exit(2, "输入错误 · YAML 格式无效。\n")

@@ -85,3 +85,9 @@ flowchart TD
 | [三次实测](docs/runs/rooms.json) · [可展开的报告](docs/rooms.html) | DeepSeek 会议室只读场景的每次执行。 |
 
 场景命令依次经过业务适配器、模型或回放、业务断言、逐次统计、脱敏和报告存储。详情见 [使用手册](README.zh-CN.md)。
+
+## v0.3.1 的调用与排错路径
+
+- [场景运行器](toolcheck_agent/evaluation.py) 隔离每次执行。工具异常从 [智能体循环](toolcheck_agent/agent.py) 记录到轨迹，释放资源的异常追加到同一条结果。
+- [模型参数](toolcheck_agent/providers.py) 校验温度和随机种子。[脱敏模块](toolcheck_agent/privacy.py) 生成订单别名。[回归测试](tests/test_resilience.py) 检查异常隔离、采样透传与脱敏。
+- [温度实测](docs/runs/sampling.json) · [可视化报告](docs/sampling.html) · [PyPI 可信发布工作流](.github/workflows/publish.yml)

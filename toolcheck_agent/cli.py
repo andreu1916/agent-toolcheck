@@ -19,6 +19,10 @@ def main(argv=None):
     run = commands.add_parser("run", help="运行 YAML 场景集")
     diff = commands.add_parser("compare", help="比较基线与候选版本")
     for command in (run, diff):
+        command.add_argument("--temperature", type=float, help="模型采样温度，默认由服务商决定")
+        command.add_argument("--seed", type=int, help="随机种子，当前支持通义千问")
+        command.add_argument("--order-id-mode", choices=["mask", "alias"], default="mask",
+                             help="订单号完全隐藏或使用同一报告内可追踪的别名")
         command.add_argument("--repeat", type=int, default=1, help="每个场景重复次数，建议奇数")
         command.add_argument("--adapter", default="refunds", help="refunds、rooms 或可信的 模块名:类名")
         command.add_argument("--redact-field", action="append", default=[], help="额外隐藏的字段，可重复指定")
@@ -40,8 +44,8 @@ def main(argv=None):
         adapter = resolve_adapter(args.adapter)
         if args.repeat < 1:
             raise ValueError("--repeat 必须是正整数")
-        if args.no_redact and args.redact_field:
-            raise ValueError("不能同时关闭脱敏并指定额外字段")
+        if args.no_redact and (args.redact_field or args.order_id_mode == "alias"):
+            raise ValueError("关闭脱敏后不能指定字段或别名")
         redact({}, args.redact_field)
         suite = args.suite or files("toolcheck_agent").joinpath("support.yaml")
         inputs = [suite, getattr(args, "prompt", None), getattr(args, "baseline_prompt", None),
@@ -50,7 +54,8 @@ def main(argv=None):
         if len(set(paths)) != len(paths) or any(path.resolve() in paths for path in inputs if isinstance(path, Path)):
             raise ValueError("报告路径必须互不相同，且不能覆盖场景或提示词文件")
         cases = load_suite(suite, adapter)
-        options = {"provider": provider, "repeat": args.repeat, "adapter": adapter}
+        options = {"provider": provider, "repeat": args.repeat, "adapter": adapter,
+                   "temperature": args.temperature, "seed": args.seed}
         if args.case:
             cases = [case for case in cases if case["id"] == args.case]
             if not cases:
@@ -60,7 +65,7 @@ def main(argv=None):
                 raise ValueError("使用 --prompt 时需要提供 --model")
             report = run_suite(cases, args.model, args.prompt, **options)
             if not args.no_redact:
-                report = redact([cases, report], args.redact_field)[1]
+                report = redact([cases, report], args.redact_field, order_id_mode=args.order_id_mode)[1]
             save_reports(args.output, args.html, report)
             print_report(report)
             statuses = {row["status"] for row in report["results"]}
@@ -75,7 +80,7 @@ def main(argv=None):
         delta = compare(baseline, candidate)
         report = {"baseline": baseline, "candidate": candidate, **delta}
         if not args.no_redact:
-            report = redact([cases, report], args.redact_field)[1]
+            report = redact([cases, report], args.redact_field, order_id_mode=args.order_id_mode)[1]
         save_reports(args.output, args.html, report)
         for label, group in (("基线", report["baseline"]), ("候选", report["candidate"])):
             print(f"\n{label}")

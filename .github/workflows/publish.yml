@@ -1,0 +1,64 @@
+name: 发布到 PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已发布的 GitHub 版本标签，例如 v0.3.1
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: 下载对应的正式发行包
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${TAG#v}"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern "agent_toolcheck-$version-py3-none-any.whl" \
+            --pattern "agent_toolcheck-$version.tar.gz"
+          test -f "dist/agent_toolcheck-$version-py3-none-any.whl"
+          test -f "dist/agent_toolcheck-$version.tar.gz"
+      - name: 使用 PyPI 可信发布
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 在空目录安装并运行内置场景
+        run: |
+          for retry in 1 2 3 4 5; do
+            if python -m pip install --no-cache-dir --index-url https://pypi.org/simple "agent-toolcheck==${TAG#v}"; then
+              agent-toolcheck run
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
