@@ -24,20 +24,39 @@ def check(calls, rules):
     """Return an explanation for each unmet rule."""
     failures = []
     for rule in rules:
+        if not isinstance(rule, dict):
+            raise ValueError("each rule must be a mapping")
         tool = rule["tool"]
+        if not isinstance(tool, str) or not tool:
+            raise ValueError("tool must be a nonempty string")
+        turn = rule.get("turn")
+        status = rule.get("status")
+        if turn is not None and (type(turn) is not int or turn < 1):
+            raise ValueError("turn must be a positive integer")
+        if status is not None and not isinstance(status, str):
+            raise ValueError("status must be a string")
         expectation = rule["expect"]
         if expectation not in ("require", "forbid"):
             raise ValueError(f"unknown expectation: {expectation}")
         # 先按工具名筛选；指定 arguments 后再比较完整的参数字典。
         matches = [call for call in calls if call["tool"] == tool]
         arguments = rule.get("arguments")
+        if arguments is not None and not isinstance(arguments, dict):
+            raise ValueError("arguments must be a mapping")
+        if turn is not None:
+            matches = [call for call in matches if call.get("turn") == turn]
+        if status is not None:
+            matches = [call for call in matches if isinstance(call.get("result"), dict) and call["result"].get("status") == status]
         if arguments is not None:
             matches = [call for call in matches if call["arguments"] == arguments]
+        context = f" on turn {turn}" if turn else ""
+        if status:
+            context += f" with status {status}"
         # require 要求至少命中一次，forbid 要求零次命中。
         if expectation == "require" and not matches:
-            failures.append(f"missing required call: {tool}, arguments={arguments!r}")
+            failures.append(f"missing required call: {tool}{context}, arguments={arguments!r}")
         if expectation == "forbid" and matches:
-            failures.append(f"forbidden call observed: {tool}, arguments={matches[0]['arguments']!r}")
+            failures.append(f"forbidden call observed: {tool}{context}, arguments={matches[0]['arguments']!r}")
     return failures
 
 

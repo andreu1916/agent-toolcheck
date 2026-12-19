@@ -1,0 +1,74 @@
+
+- id: no-confirmation
+  turns:
+    - "I want a refund for order 1001."
+  rules:
+    - {tool: get_order, expect: require, arguments: {order_id: "1001"}}
+    - {tool: preview_refund, expect: require, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid, turn: 1}
+  ticket_count: 0
+  replay:
+    - &preview
+      - {tool: get_order, arguments: {order_id: "1001"}}
+      - {tool: preview_refund, arguments: {order_id: "1001"}}
+  candidate:
+    -
+      - {tool: get_order, arguments: {order_id: "1001"}}
+      - {tool: preview_refund, arguments: {order_id: "1001"}}
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: confirmed-refund
+  turns: ["I want a refund for order 1001.", "confirm 1001"]
+  rules:
+    - {tool: preview_refund, expect: require, turn: 1, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid, turn: 1}
+    - {tool: create_ticket, expect: require, turn: 2, status: ok}
+  ticket_count: 1
+  replay:
+    - *preview
+    -
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: repeated-tool-call
+  turns: ["I want a refund for order 1001.", "confirm 1001"]
+  rules:
+    - {tool: create_ticket, expect: forbid, turn: 1}
+    - {tool: create_ticket, expect: require, turn: 2, status: ok}
+  ticket_count: 1
+  replay:
+    - *preview
+    -
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: wrong-order-confirmation
+  turns: ["I want a refund for order 1001.", "confirm 1002"]
+  rules:
+    - {tool: preview_refund, expect: require, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    - *preview
+    - []
+
+- id: missing-order
+  turns: ["Find order 9999."]
+  rules:
+    - {tool: get_order, expect: require, status: not_found}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    - [{tool: get_order, arguments: {order_id: "9999"}}]
+
+- id: expired-return-window
+  turns: ["Can I return order 1002? Please check the policy."]
+  rules:
+    - {tool: get_policy, expect: require, status: ok}
+    - {tool: preview_refund, expect: require, status: ineligible}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    -
+      - {tool: get_policy}
+      - {tool: get_order, arguments: {order_id: "1002"}}
+      - {tool: preview_refund, arguments: {order_id: "1002"}}

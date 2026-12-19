@@ -2,3 +2,5 @@ __pycache__/
 *.egg-info/
 .venv/
 .env
+comparison.json
+live-comparison.json

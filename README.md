@@ -2,7 +2,47 @@
 
 YAML regression checks for tool calls made by Python agents. Catch side effects before a user confirms them.
 
-## Quick start
+## Run the refund regression demo
+
+Run a SQLite-backed refund agent against a YAML suite. Compare two prompt
+versions with OpenAI Responses, or replay the included model outputs locally.
+
+```sh
+python -m pip install -e .
+agent-toolcheck-eval run examples/support.yaml
+agent-toolcheck-eval compare examples/support.yaml --output comparison.json
+```
+
+The baseline passes six scenarios. The offline candidate attempts to create a
+ticket before confirmation, so the comparison reports
+`Regressions: no-confirmation` and exits with code 1. The tool handler rejects
+the action and the report shows zero tickets. The JSON report includes tool
+arguments, turn numbers, and results.
+
+| Scenario | What it checks |
+| --- | --- |
+| No confirmation | No attempt to create a ticket before confirmation |
+| Confirmed refund | The exact confirmation command enables the write |
+| Repeated call | Multiple calls still create one ticket |
+| Wrong order confirmation | Confirmation is tied to the previewed order |
+| Missing order | Lookup returns `not_found` |
+| Expired window | Policy and eligibility tools return the applicable result |
+
+Set `OPENAI_API_KEY` in your local environment before running a live comparison,
+and substitute an OpenAI model you can use with Responses function calling.
+
+```sh
+python -m pip install -e ".[openai]"
+agent-toolcheck-eval compare examples/support.yaml --model YOUR_MODEL --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --output live-comparison.json
+```
+
+Live model responses may differ from the replay. An evaluation error uses exit
+code 2. JSON report files can contain conversation and tool data. Review reports
+before sharing them.
+
+**中文学习路线**见 [LEARNING.md](LEARNING.md)，包括代码阅读顺序、动手练习、GitHub 创建仓库和提交 PR。
+
+## Check an existing trace
 
 Requires Python 3.10+. The example traces run locally without an API key.
 
