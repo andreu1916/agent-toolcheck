@@ -1,0 +1,55 @@
+# Agent Toolcheck 项目梳理
+
+项目检查 Agent 在哪一轮调用了哪个工具、传了什么参数，以及业务数据是否真的写入。示例使用模拟售后订单。离线回放和真实模型共用同一套业务工具与评测逻辑。
+
+## 所有仓库文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [README.md](README.md) | 项目首页，包含安装、离线演示和真实模型运行命令。 |
+| [LEARNING.md](LEARNING.md) | 中文学习清单，覆盖代码阅读、动手练习、GitHub 建仓、分支、PR 和合并。 |
+| [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | 当前导览，说明各文件的作用和执行流程。 |
+| [pyproject.toml](pyproject.toml) | 打包配置，声明 PyYAML 依赖、可选的 OpenAI SDK 和两个命令行入口。 |
+| [.gitignore](.gitignore) | 排除虚拟环境、缓存、环境变量文件和默认名称的运行报告。 |
+| [agent_toolcheck.py](agent_toolcheck.py) | 检查已有调用轨迹。`read_trace()` 读 JSON，`check()` 按工具名、参数、轮次和结果状态检查 `require`、`forbid` 规则。完整评测也复用 `check()`。 |
+| [toolcheck_agent/__init__.py](toolcheck_agent/__init__.py) | 把目录声明为可导入的 Python 包。 |
+| [toolcheck_agent/cli.py](toolcheck_agent/cli.py) | 解析 `run` 和 `compare` 命令，接收场景文件、模型和报告路径，打印结果并返回退出码。 |
+| [toolcheck_agent/evaluation.py](toolcheck_agent/evaluation.py) | 加载 YAML，为每个场景建独立的内存数据库，运行并核对调用轨迹和工单数。比较两版结果并保存 JSON 报告。 |
+| [toolcheck_agent/agent.py](toolcheck_agent/agent.py) | 管理多轮对话和工具循环。模型发出调用，Python 执行工具，将结果按 `call_id` 回传，并记录调用。内含离线回放和 OpenAI Responses 两种后端。 |
+| [toolcheck_agent/refunds.py](toolcheck_agent/refunds.py) | 模拟订单和工单数据、定义模型可用的工具、检查 14 天退货规则和确认状态，并用 SQLite 唯一约束防止重复建单。 |
+| [examples/refund.yaml](examples/refund.yaml) | 最小规则示例，要求查订单 `1001`，禁止创建工单。 |
+| [examples/pass.json](examples/pass.json) | 最小示例的通过轨迹，只查订单。 |
+| [examples/fail.json](examples/fail.json) | 最小示例的失败轨迹，查完订单还尝试创建工单。 |
+| [examples/support.yaml](examples/support.yaml) | 六个完整场景，定义用户对话、断言、预期工单数和离线模型输出。候选回放模拟一次违规调用。 |
+| [examples/prompts/baseline.txt](examples/prompts/baseline.txt) | 真实模型基线提示词，要求完成预览并取得确认后再创建工单。 |
+| [examples/prompts/candidate.txt](examples/prompts/candidate.txt) | 真实模型候选提示词，故意要求预览后立即尝试建单，用来观察评测是否能捕获违规。 |
+| [tests/test_evaluation.py](tests/test_evaluation.py) | 四项测试，覆盖基线对比、确认与幂等、轨迹筛选，以及模拟 OpenAI 客户端的工具结果回传。 |
+| [.github/workflows/test.yml](.github/workflows/test.yml) | GitHub Actions 配置。push 或 PR 时在 Python 3.10 和 3.12 上安装项目、运行单元测试和离线基线。 |
+
+`comparison.json` 是运行后生成的本地报告。评测用的是内存 SQLite，仓库中没有数据库文件。
+
+## 两个命令怎么选
+
+| 命令 | 做什么 |
+| --- | --- |
+| `agent-toolcheck examples/refund.yaml examples/pass.json` | 根据规则检查一份已有的 JSON 轨迹。 |
+| `agent-toolcheck-eval run examples/support.yaml` | 运行六个场景，执行工具并检查结果。 |
+| `agent-toolcheck-eval compare examples/support.yaml --output comparison.json` | 跑基线和候选，将回归、改进和轨迹写入报告。 |
+
+## 从命令到报告
+
+```mermaid
+flowchart TD
+    A["cli.py 解析命令"] --> B["evaluation.py 加载场景"]
+    B --> C["agent.py 运行对话"]
+    C <--> D["离线回放或 OpenAI Responses"]
+    C <--> E["refunds.py 执行业务工具"]
+    E <--> F[("SQLite")]
+    C --> G["agent_toolcheck.py 检查轨迹"]
+    G --> H["evaluation.py 比较结果并写报告"]
+    F --> H
+```
+
+以 `no-confirmation` 为例。用户说想退订单 `1001`，但没有确认。基线先查订单，再生成预览。候选也做了这两步，然后在第一轮尝试调用 `create_ticket`。`refunds.py` 返回 `confirmation_required`，工单数仍为 0。`agent.py` 把这次尝试和拒绝结果都写进轨迹，规则检查据此判定失败，比较命令将场景列入 `regressions`。
+
+阅读时先用 `refund.yaml` 和两份 JSON 理解一条规则，再顺着 `support.yaml` → `evaluation.py` → `agent.py` → `refunds.py` 追这个场景。动手练习见 [LEARNING.md](LEARNING.md)。

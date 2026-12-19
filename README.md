@@ -42,6 +42,8 @@ before sharing them.
 
 **中文学习路线**见 [LEARNING.md](LEARNING.md)，包括代码阅读顺序、动手练习、GitHub 创建仓库和提交 PR。
 
+**中文项目导览**见 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)，包含所有文件的用途、执行流程和回归案例。
+
 ## Check an existing trace
 
 Requires Python 3.10+. The example traces run locally without an API key.
