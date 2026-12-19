@@ -8,3 +8,4 @@ report.html
 trace.json
 build/
 dist/
+.toolcheck-history/

@@ -1,4 +1,4 @@
-name: Tests
+name: 自动化测试
 
 on: [push, pull_request]
 

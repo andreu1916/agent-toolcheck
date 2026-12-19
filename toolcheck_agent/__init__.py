@@ -1,1 +1,1 @@
-"""Demo agent and regression runner for Agent Toolcheck."""
+"""售后智能体和回归评测模块。"""

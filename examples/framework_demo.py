@@ -1,4 +1,4 @@
-"""Exercise LangChain tools directly and inside a compiled LangGraph."""
+"""分别验证直接调用 LangChain 工具和在 LangGraph 节点中调用。"""
 from typing import TypedDict
 
 from langchain_core.runnables import RunnableConfig
@@ -16,8 +16,8 @@ class State(TypedDict):
 
 @tool
 def lookup(order_id: str) -> str:
-    """Look up a fictional order."""
-    return f"Found {order_id}"
+    """查询模拟订单。"""
+    return f"找到订单 {order_id}"
 
 
 def query(state: State, config: RunnableConfig):

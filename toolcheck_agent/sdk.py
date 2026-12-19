@@ -1,4 +1,4 @@
-"""Record explicitly instrumented sync and async Python tools."""
+"""记录使用装饰器接入的同步与异步工具。"""
 from contextlib import contextmanager
 import inspect
 import json
@@ -35,7 +35,7 @@ def _wrap(fn, invoke):
 
 
 def tool(fn):
-    """Capture a tool call inside the nearest monitor."""
+    """把工具调用写入当前监控上下文。"""
     @contextmanager
     def invoke(args, kwargs):
         if _active.get() is None:
@@ -55,7 +55,7 @@ def tool(fn):
 
 
 def monitor(fn=None, *, output="trace.json", rules=None, html="report.html"):
-    """Record a single invocation. Use separate paths for concurrent runs."""
+    """记录单次运行，并发执行时应指定不同输出路径。"""
     if fn is None:
         return lambda target: monitor(target, output=output, rules=rules, html=html)
 

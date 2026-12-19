@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-toolcheck"
 version = "0.3.0"
-description = "Regression checks for Python agent tool calls"
+description = "检查 Python 智能体的工具调用，比较提示词回归并生成中文报告"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]

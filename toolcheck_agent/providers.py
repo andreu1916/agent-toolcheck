@@ -1,4 +1,4 @@
-"""Chat Completions adapters for DeepSeek and DashScope (Beijing)."""
+"""适配 DeepSeek 和阿里云百炼北京地域的对话接口。"""
 import json
 import os
 import urllib.request
@@ -41,7 +41,7 @@ class ChatBackend:
         self.url, key = PROVIDERS[provider]
         self.token = os.getenv(key)
         if not self.token:
-            raise AgentError(f"Set {key} to run {provider}")
+            raise AgentError(f"使用 {provider} 前请设置 {key}")
 
     def respond(self, history):
         tools = [
@@ -67,7 +67,7 @@ class ChatBackend:
             choice = data["choices"][0]
             message = choice["message"]
             if choice.get("finish_reason") in ("length", "content_filter"):
-                raise AgentError("Model response was interrupted")
+                raise AgentError("模型响应被中断")
             if message.get("tool_calls"):
                 return [{
                     "type": "function_call", "call_id": call["id"],
@@ -77,4 +77,4 @@ class ChatBackend:
                      "content": [{"type": "output_text", "text": message["content"] or ""}]}]
         except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
             status = getattr(exc, "code", type(exc).__name__)
-            raise AgentError(f"{self.provider} request failed ({status})") from exc
+            raise AgentError(f"{self.provider} 请求失败 ({status})") from exc

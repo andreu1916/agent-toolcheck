@@ -6,7 +6,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [README.md](README.md) | 项目首页，包含安装、离线演示和真实模型运行命令。 |
+| [README.md](README.md) | 中文项目首页，包含安装、离线演示和真实模型运行命令。 |
 | [LEARNING.md](LEARNING.md) | 中文学习清单，覆盖代码阅读、动手练习、GitHub 建仓、分支、PR 和合并。 |
 | [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | 当前导览，说明各文件的作用和执行流程。 |
 | [pyproject.toml](pyproject.toml) | 打包配置，声明 PyYAML 依赖、可选的 OpenAI SDK 和两个命令行入口。 |
@@ -42,7 +42,9 @@
 | [test_extensions.py](tests/test_extensions.py) | 验证异步 SDK、报告内容和模拟的 Chat Completions 接口。 |
 | [docs/README.md](docs/README.md) · [demo.gif](docs/demo.gif) · [comparison.html](docs/comparison.html) | 演示文件索引、离线轨迹动画和完整示例报告。 |
 
-## 两个命令怎么选
+[错误与评测记录](docs/README.md) 包含上线前的试跑、三轮真实对比和问题复盘。`docs/runs/` 存放模拟订单的原始结果与复测提示词快照，`docs/chinese.html` 展示中文版实测结果。旧 JSON 中保留当时的模型原文与断言，便于逐条核对。
+
+## 如何选择命令
 
 | 命令 | 做什么 |
 | --- | --- |
@@ -56,7 +58,7 @@
 flowchart TD
     A["cli.py 解析命令"] --> B["evaluation.py 加载场景"]
     B --> C["agent.py 运行对话"]
-    C <--> D["离线回放或 OpenAI Responses"]
+    C <--> D["离线回放、DeepSeek、通义千问或 OpenAI"]
     C <--> E["refunds.py 执行业务工具"]
     E <--> F[("SQLite")]
     C --> G["agent_toolcheck.py 检查轨迹"]

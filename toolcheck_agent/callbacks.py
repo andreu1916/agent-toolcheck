@@ -1,4 +1,4 @@
-"""Pass ToolRecorder in the callbacks list of a LangChain or LangGraph invocation."""
+"""在 LangChain 或 LangGraph 的 callbacks 列表中传入 ToolRecorder。"""
 import json
 from threading import Lock
 

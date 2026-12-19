@@ -1,6 +1,6 @@
 # Agent Toolcheck 中文使用手册
 
-[English](README.md) · [项目文件导览](PROJECT_GUIDE.md) · [从零开发和 GitHub 操作清单](LEARNING.md)
+[项目首页](README.md) · [错误记录](docs/README.md) · [项目文件导览](PROJECT_GUIDE.md) · [从零开发和 GitHub 操作清单](LEARNING.md)
 
 **用户还没确认退款，Agent 就尝试开工单。即使后端拦住了，测试怎么发现这个问题？**
 
@@ -33,7 +33,7 @@ Start-Process .\report.html
 | 使用 LangChain 或 LangGraph | 安装 `python -m pip install -e ".[frameworks]"`，运行 `python examples/framework_demo.py`。回调按 run_id 关联调用与结果。[回调源码](toolcheck_agent/callbacks.py) |
 | 评测两个售后提示词 | 使用 compare 并指定模型、两份提示词和报告路径。离线模式用 YAML 中预设的调用复现回归。 |
 
-工具参数和返回值应能序列化为 JSON。默认报告会覆盖同名文件，并发运行请分别指定输出路径。SDK 和框架回调只记录接入的工具，轮次由场景运行器记录。分享报告前检查对话和工具数据。
+工具参数和返回值应能序列化为 JSON。装饰器默认写入同名文件，并发运行请分别指定输出路径。场景命令使用 --output 或 --html 时，旧文件会先保存到同目录的 .toolcheck-history 文件夹。SDK 和框架回调只记录接入的工具，轮次由场景运行器记录。分享报告前检查对话和工具数据。
 
 ## 看懂一条用例
 
@@ -42,6 +42,7 @@ Start-Process .\report.html
 - `turns` 是用户每轮说的话，轮次从 1 开始。
 - `rules` 中 `require` 表示至少命中一次，`forbid` 表示零次。可按 `arguments` 完整字典、`turn` 轮次或 `status` 返回状态过滤。
 - `ticket_count` 单独检查最终工单数。每个场景使用独立的 SQLite 内存数据库。
+- `verify_ticket_retry` 打开后，评测器会对已成功的写入主动重试一次，并核对返回的工单是否相同。重试证据记录在 `ticket_retry` 字段中。
 - `replay` 和 `candidate` 是离线模型调用脚本。省略候选脚本时复用基线。模型选择由脚本模拟，业务工具实际执行。
 
 ## 切换模型

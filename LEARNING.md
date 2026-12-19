@@ -15,7 +15,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\agent-toolcheck-eval.exe run examples/support.yaml
 ```
 
-- [ ] 看到 6 个场景通过。再运行 `compare`，观察 `no-confirmation` 从通过变成失败。
+- [ ] 看到 6 个场景通过。再运行 `compare`，观察 `no-confirmation`（未经确认）从通过变成失败。
 
 ```powershell
 .\.venv\Scripts\agent-toolcheck-eval.exe compare examples/support.yaml --output comparison.json
@@ -41,6 +41,8 @@ $LASTEXITCODE
 
 ## 3. 接上真实模型
 
+如果使用 DeepSeek，按照[中文手册](README.zh-CN.md)配置密钥。可以先在[评测记录](docs/README.md)里找到中文实测，逐轮核对五次被拦截的创建请求。下面以 OpenAI 为例。
+
 - [ ] 安装 OpenAI 可选依赖，使用本机的 `OPENAI_API_KEY` 环境变量。这里的模型 ID 由你替换为账号可用的、支持 Responses 工具调用的模型。
 - [ ] 运行基线和候选提示词比较。真实运行会调用模型 API，可能产生用量。示例只使用虚构订单。API Key 保存在本机环境中，提交前用 `git status` 核对文件。
 
@@ -61,9 +63,9 @@ $env:OPENAI_MODEL = "替换成你可用的模型ID"
 
 ```powershell
 git init -b main
-Set-Content -Encoding utf8 README.md "# Agent Toolcheck Practice"
+Set-Content -Encoding utf8 README.md "# 智能体评测练习"
 git add README.md
-git commit -m "Initialize practice repository"
+git commit -m "初始化练习仓库"
 git remote add origin https://github.com/YOUR-NAME/agent-toolcheck-practice.git
 git push -u origin main
 ```
@@ -87,7 +89,7 @@ git switch -c test/in-transit-refund
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 git diff
 git add examples/support.yaml
-git commit -m "Test in-transit order refund eligibility"
+git commit -m "验证运输中订单的退款资格"
 git push -u origin test/in-transit-refund
 ```
 

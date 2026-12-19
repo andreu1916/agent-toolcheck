@@ -1,16 +1,16 @@
-# Agent Toolcheck
+# Agent Toolcheck · 智能体工具调用回归测试
 
-[中文说明](README.zh-CN.md) · [Project map / 项目导览](PROJECT_GUIDE.md) · [学习清单](LEARNING.md) · [CI](https://github.com/andreu1916/agent-toolcheck/actions)
+[中文使用手册](README.zh-CN.md) · [评测与错误记录](docs/README.md) · [项目导览](PROJECT_GUIDE.md) · [学习清单](LEARNING.md) · [自动化测试](https://github.com/andreu1916/agent-toolcheck/actions)
 
-**Did your agent try to issue a refund before the user confirmed it?** Agent Toolcheck tests Python tool calls against YAML rules. Inspect attempts, arguments, results and database effects, then compare two prompt versions.
+**用户还没确认退款，智能体就尝试创建工单。后端拦住了写入，测试能发现这次违规吗？**
 
-![Offline replay showing a blocked ticket creation on turn one](docs/demo.gif)
+Agent Toolcheck 记录工具名称、参数和返回结果，按 YAML 规则逐次检查。场景评测还会检查每次调用的对话轮次和最终工单数。下图展示同一笔模拟订单，候选版本在第一轮提前调用了创建工单的工具，数据库里依然是 0 张工单。
 
-In this replay, both runs write **zero** tickets for the unconfirmed order. Only the candidate attempts the forbidden call. The report flags that regression even though the database looks correct.
+![离线回放，订单 1001 在确认前触发了创建工单的请求，后端已拦截](docs/demo.gif)
 
-## Run it locally
+## 五分钟体验
 
-Python 3.10+ and Git. Use a virtual environment. The demo needs no API key.
+准备 Python 3.10 或更高版本及 Git。在虚拟环境中执行以下命令即可离线体验，无需模型密钥。
 
 ```sh
 git clone https://github.com/andreu1916/agent-toolcheck.git
@@ -20,11 +20,20 @@ agent-toolcheck run
 agent-toolcheck compare --html report.html --output comparison.json
 ```
 
-Open `report.html` in a browser. **Baseline 6/6 → candidate 5/6** is the expected offline result. Expand the failed scenario to see the first-turn call and its rejection. [Download the sample HTML](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html) or [inspect the six scenarios](examples/support.yaml).
+打开 `report.html`，展开「未经确认」。离线基线通过 6/6，候选通过 5/6。命令返回 1 表示捕获到预设的回归。查看 [离线报告](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html) 或 [真实模型的逐轮记录](docs/README.md)。
 
-To install directly from Git, use `python -m pip install git+https://github.com/andreu1916/agent-toolcheck.git`. File-based examples below assume the repository root.
+只需安装工具时，可以执行 `python -m pip install git+https://github.com/andreu1916/agent-toolcheck.git`。本页使用相对路径的示例从仓库根目录执行。
 
-## Test your own Python tools
+## 怎么接入自己的项目
+
+| 你手头有什么 | 从这里开始 |
+| --- | --- |
+| 已记录的工具调用 | 用 [规则文件](examples/refund.yaml) 检查 [成功轨迹](examples/pass.json) 或 [失败轨迹](examples/fail.json)。 |
+| 自定义 Python 函数 | 用 [同步和异步装饰器](examples/sdk_demo.py) 记录调用，自动生成报告。 |
+| LangChain 或 LangGraph 应用 | 用 [回调示例](examples/framework_demo.py) 按运行编号关联工具输入和结果。 |
+| 两版售后提示词 | 读取 [场景文件](examples/support.yaml)，比较同一模型执行两版提示词的结果。 |
+
+### 记录 Python 工具
 
 ```python
 from agent_toolcheck import monitor, tool
@@ -40,54 +49,28 @@ def support_agent(order_id):
 support_agent("1001")
 ```
 
-Wrap each tool you want to observe with `@tool`. Use `@monitor` for recording alone, or pass rules to raise an assertion on failure. Sync and async functions are supported. Use JSON-compatible arguments and results. Choose distinct `output=` and `html=` paths per concurrent invocation. The default files are `trace.json` and `report.html`. Review traces before sharing them because they contain tool data. [Runnable SDK example](examples/sdk_demo.py)
+每个要观察的工具都加上 `@tool`。入口使用 `@monitor` 时只记录，传入规则后会对失败项抛出断言异常。参数和结果应能转成 JSON。默认文件为 `trace.json` 和 `report.html`，并发运行时请分别指定 `output=` 和 `html=`。
 
-For LangChain and LangGraph, install the optional dependencies and pass a fresh `ToolRecorder` via `config={"callbacks": [recorder]}`. Check `recorder.trace` with `agent_toolcheck.check`. [Full callback example](examples/framework_demo.py)
+### 运行框架示例
 
 ```sh
 python -m pip install -e ".[frameworks]"
 python examples/framework_demo.py
 ```
 
-## Check a saved trace
+每次运行创建一个 `ToolRecorder`，通过 `config={"callbacks": [recorder]}` 传给工具或图，再用 `agent_toolcheck.check` 检查 `recorder.trace`。场景运行器会自动记录对话轮次，单独使用装饰器和回调时只记录工具调用。
 
-```sh
-agent-toolcheck examples/refund.yaml examples/pass.json
-agent-toolcheck examples/refund.yaml examples/fail.json
-```
+## 用真实模型比较提示词
 
-A trace is a JSON list of calls with a tool name and arguments. Each rule can filter by exact argument mapping, one-based turn and result status. Omit a filter to match all values. A forbidden attempt counts even if the handler rejected it, unless you filter by status.
-
-```yaml
-- tool: get_order
-  expect: require
-  arguments: {order_id: "1001"}
-- tool: create_ticket
-  expect: forbid
-  turn: 1
-```
-
-Use turn filters only with traces that include turn numbers. The scenario runner records turns automatically. SDK and framework callbacks record individual calls without inferring user turns.
-
-## Evaluate real model prompts
-
-| Provider | Environment variable | Setup |
-| --- | --- | --- |
-| [DeepSeek](https://api-docs.deepseek.com/guides/tool_calls/) | DEEPSEEK_API_KEY | Chat Completions, thinking disabled |
-| [Qwen](https://help.aliyun.com/zh/model-studio/tool-calls) | DASHSCOPE_API_KEY | DashScope Beijing, compatible mode |
-| [OpenAI](https://developers.openai.com/api/docs/guides/function-calling) | OPENAI_API_KEY | Responses API, install `python -m pip install -e ".[openai]"` |
-
-Use an available model with tool support. Live runs send the scenario to your provider and may incur charges. Start with one fictional order.
+支持 [DeepSeek](https://api-docs.deepseek.com/guides/tool_calls/)、[通义千问](https://help.aliyun.com/zh/model-studio/tool-calls) 和 [OpenAI](https://developers.openai.com/api/docs/guides/function-calling)。配置方法见 [中文手册](README.zh-CN.md)。在线运行会产生模型用量，可以先用一个模拟订单试跑。
 
 ```sh
 agent-toolcheck run --provider deepseek --model deepseek-flash --case no-confirmation --html report.html
-agent-toolcheck run --provider qwen --model qwen-plus --case missing-order
-agent-toolcheck run --provider openai --model YOUR_MODEL --case confirmed-refund
-agent-toolcheck compare --provider deepseek --model deepseek-flash --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --html report.html
+agent-toolcheck compare --provider deepseek --model deepseek-flash --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --html report.html --output live-comparison.json
 ```
 
-Offline mode replays scripted tool choices and executes the SQLite handlers. Live mode uses model decisions. Results can vary. The prompts deliberately differ on confirmation. Each case runs in a fresh database. The bundled runner targets refund tools. For another domain, use the SDK or bring a trace.
+项目附带的候选提示词故意要求提前尝试创建工单，供回归测试使用。每个场景使用独立内存数据库。真实模型会自己决定调用顺序，因此结果可能与离线演示不同。
 
-## CI and exit codes
+## 参与开发
 
-`run` returns 1 for failed checks. `compare` returns 1 for new regressions, so existing failures may still yield 0. Input or model errors return 2. Run `python -m unittest discover -s tests -v` before opening a PR. The [workflow](.github/workflows/test.yml) also installs the package and exercises both framework integrations.
+运行 `python -m unittest discover -s tests -v` 验证改动。[自动化工作流](.github/workflows/test.yml) 会在 Python 3.10 和 3.12 上安装项目，验证离线场景、装饰器、LangChain 和 LangGraph。提交改动可参考 [分支和合并请求练习](LEARNING.md)。

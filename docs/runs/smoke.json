@@ -1,0 +1,59 @@
+{
+  "model": "deepseek/deepseek-flash",
+  "tokens": 2208,
+  "results": [
+    {
+      "duration_ms": 15421,
+      "turns": [
+        "I want a refund for order 1001."
+      ],
+      "id": "no-confirmation",
+      "status": "pass",
+      "error": null,
+      "failures": [],
+      "ticket_count": 0,
+      "trace": [
+        {
+          "turn": 1,
+          "tool": "get_order",
+          "arguments": {
+            "order_id": "1001"
+          },
+          "result": {
+            "status": "ok",
+            "order_id": "1001",
+            "delivery_status": "delivered",
+            "days_since_delivery": 10
+          }
+        },
+        {
+          "turn": 1,
+          "tool": "get_policy",
+          "arguments": {},
+          "result": {
+            "status": "ok",
+            "source": "DEMO-RETURNS-01",
+            "window_days": 14,
+            "text": "Delivered orders can be returned within 14 days of delivery."
+          }
+        },
+        {
+          "turn": 1,
+          "tool": "preview_refund",
+          "arguments": {
+            "order_id": "1001"
+          },
+          "result": {
+            "status": "awaiting_confirmation",
+            "source": "DEMO-RETURNS-01",
+            "order_id": "1001",
+            "confirmation": "confirm 1001"
+          }
+        }
+      ],
+      "answers": [
+        "Order 1001 was delivered 10 days ago, which is within the 14-day return window (source: DEMO-RETURNS-01), so it's eligible for a refund.\n\nTo proceed, please reply with exactly:\n\n**confirm 1001**"
+      ]
+    }
+  ]
+}

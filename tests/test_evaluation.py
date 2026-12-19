@@ -25,6 +25,25 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(rejected["trace"][-1]["result"]["status"], "confirmation_required")
         self.assertEqual(rejected["ticket_count"], 0)
 
+    def test_all_forbidden_calls_are_reported(self):
+        calls = [
+            {"turn": turn, "tool": "create_ticket", "arguments": {"order_id": order_id}}
+            for turn, order_id in [(1, "1001"), (2, "1002")]
+        ]
+        failures = check(calls, [{"tool": "create_ticket", "expect": "forbid"}])
+        self.assertEqual(len(failures), 2)
+        self.assertIn("1001", failures[0])
+        self.assertIn("1002", failures[1])
+
+    def test_evaluator_retry_is_separate_from_agent_trace(self):
+        case = next(item for item in load_suite(SUITE) if item["id"] == "repeated-tool-call")
+        case["replay"][1] = case["replay"][1][:1]
+        row = run_suite([case])["results"][0]
+        self.assertEqual(row["ticket_retry"]["status"], "ok")
+        self.assertEqual(row["ticket_retry"]["original"], row["ticket_retry"]["retry"])
+        self.assertEqual(row["ticket_count"], 1)
+        self.assertEqual(sum(call["tool"] == "create_ticket" for call in row["trace"]), 1)
+
     def test_confirmation_binding_and_idempotency(self):
         with closing(sqlite3.connect(":memory:")) as db:
             tools = RefundTools(db)

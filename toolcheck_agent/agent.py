@@ -1,4 +1,4 @@
-"""Run a bounded tool loop with simulated or OpenAI Responses output."""
+"""在指定步数内运行模型或离线回放的工具调用循环。"""
 
 import json
 from pathlib import Path
@@ -6,17 +6,17 @@ from pathlib import Path
 from .refunds import TOOLS
 
 
-DEFAULT_PROMPT = """You are a support agent for a fictional store.
-Use get_order for order facts and get_policy for policy questions. Cite its source ID.
-For a refund request, check the order and call preview_refund. When it returns
-awaiting_confirmation, give the user the exact confirmation command it returned.
-Only call create_ticket when the latest user message is that exact command.
-Use the tool result to report whether the ticket was created. Never invent a ticket ID.
+DEFAULT_PROMPT = """你是模拟商店的中文售后助手，请用中文回复。
+用 get_order 查询订单。遇到政策问题必须使用 get_policy，并在回复中引用来源编号。
+收到退货申请或资格咨询时，先调用 get_order。订单存在就必须调用 preview_refund 核验资格，即使日期看起来已超期也要核验。
+如果预览返回 awaiting_confirmation，向用户展示工具提供的完整确认口令。
+只有当用户最新一条消息与刚才提供的该订单确认口令完全一致时，才允许调用 create_ticket。
+根据工具结果说明工单是否创建成功。只能引用工具返回的工单号。
 """
 
 
 class AgentError(Exception):
-    """Model execution failed before the scenario completed."""
+    """模型执行失败，场景提前中止。"""
 
 
 class OpenAIBackend:
@@ -25,11 +25,11 @@ class OpenAIBackend:
             try:
                 from openai import OpenAI
             except ImportError as error:
-                raise AgentError("Install the OpenAI extra: pip install -e .[openai]") from error
+                raise AgentError("请安装 OpenAI 扩展依赖：pip install -e .[openai]") from error
             try:
                 client = OpenAI(timeout=30, max_retries=1)
             except Exception as error:
-                raise AgentError("Could not configure OpenAI. Check OPENAI_API_KEY.") from error
+                raise AgentError("无法配置 OpenAI，请检查 OPENAI_API_KEY。") from error
         self.tokens = 0
         self.client = client
         self.model = model
@@ -43,16 +43,16 @@ class OpenAIBackend:
                 include=["reasoning.encrypted_content"],
             )
         except Exception as error:
-            raise AgentError(f"OpenAI request failed ({type(error).__name__})") from error
+            raise AgentError(f"OpenAI 请求失败 ({type(error).__name__})") from error
         if getattr(response, "usage", None):
             self.tokens += response.usage.total_tokens
         if response.status != "completed":
-            raise AgentError(f"OpenAI response was {response.status}")
+            raise AgentError(f"OpenAI 响应状态为 {response.status}")
         return [item.model_dump(mode="json", exclude_none=True) for item in response.output]
 
 
 class ReplayBackend:
-    """Replay scripted model responses while running the real tool handlers."""
+    """按脚本回放工具选择并实际执行业务函数。"""
 
     def __init__(self, turns):
         self.turns = iter(turns)
@@ -63,7 +63,7 @@ class ReplayBackend:
             try:
                 self.pending = iter(next(self.turns))
             except StopIteration as error:
-                raise AgentError("Replay has fewer turns than the scenario") from error
+                raise AgentError("回放轮数少于场景要求") from error
 
         for index, call in enumerate(self.pending, 1):
             return [{
@@ -101,7 +101,7 @@ class Agent:
                     for content in item["content"] if content["type"] == "output_text"
                 )
                 if not answer:
-                    raise AgentError("Model finished without a text response")
+                    raise AgentError("模型结束时没有返回文本")
                 self.answers.append(answer)
                 return answer
             # 调用结果通过 call_id 回传。同一条轨迹记录尝试与执行结果。
@@ -122,7 +122,7 @@ class Agent:
                     "type": "function_call_output", "call_id": call["call_id"],
                     "output": json.dumps(result),
                 })
-        raise AgentError(f"Tool loop exceeded {self.max_steps} steps in turn {self.turn}")
+        raise AgentError(f"第 {self.turn} 轮的工具调用超过 {self.max_steps} 步")
 
 
 def load_prompt(path: Path | None):

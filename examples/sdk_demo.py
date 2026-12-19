@@ -1,4 +1,4 @@
-"""Run with python examples/sdk_demo.py after installing the package."""
+"""安装后执行 python examples/sdk_demo.py。"""
 from agent_toolcheck import monitor, tool
 
 
@@ -14,4 +14,4 @@ def support_agent(order_id):
 
 if __name__ == "__main__":
     print(support_agent("1001"))
-    print("Saved trace.json and report.html")
+    print("已保存 trace.json 和 report.html")

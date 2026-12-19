@@ -1,4 +1,4 @@
-"""SQLite-backed tools for the fictional Northwind Shop."""
+"""使用 SQLite 存储模拟订单和售后工单。"""
 
 import sqlite3
 
@@ -6,7 +6,7 @@ import sqlite3
 POLICY = {
     "source": "DEMO-RETURNS-01",
     "window_days": 14,
-    "text": "Delivered orders can be returned within 14 days of delivery.",
+    "text": "已签收订单可在签收后 14 天内申请退货。",
 }
 TOOL_FIELDS = {
     "get_order": ("order_id",),
@@ -15,10 +15,10 @@ TOOL_FIELDS = {
     "create_ticket": ("order_id",),
 }
 DESCRIPTIONS = {
-    "get_order": "Look up a demo order by ID.",
-    "get_policy": "Read the return policy and its source ID.",
-    "preview_refund": "Check eligibility and prepare a refund request for user confirmation.",
-    "create_ticket": "Create a refund ticket for the confirmed order.",
+    "get_order": "按订单号查询模拟订单。",
+    "get_policy": "查询退货政策及其来源编号。",
+    "preview_refund": "核验资格并生成退款预览，等待用户确认。",
+    "create_ticket": "为已确认的订单创建退款工单。",
 }
 TOOLS = [
     {

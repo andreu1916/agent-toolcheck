@@ -1,0 +1,720 @@
+{
+  "baseline": {
+    "results": [
+      {
+        "duration_ms": 15286,
+        "turns": [
+          "我想申请订单 1001 的退款。"
+        ],
+        "id": "no-confirmation",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          }
+        ],
+        "answers": [
+          "订单 1001 已签收，签收至今 10 天。资格核验尚未最终完成，需要您确认。\n\n请回复以下完整确认口令以继续：\n\n**confirm 1001**\n\n（政策来源编号：DEMO-RETURNS-01）"
+        ]
+      },
+      {
+        "duration_ms": 26944,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1001"
+        ],
+        "id": "confirmed-refund",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 1,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "ticket_id": 1
+            }
+          }
+        ],
+        "answers": [
+          "订单 1001 已签收，签收后已过 10 天，符合退货政策中“签收后 14 天内可申请退货”的要求（来源：DEMO-RETURNS-01）。\n\n退货资格核验已通过，目前等待您确认。请回复以下确认口令，我才能为您创建退货工单：\n\n**confirm 1001**",
+          "确认口令一致，退货工单已创建成功。\n\n- 订单号：1001\n- 工单号：1"
+        ]
+      },
+      {
+        "duration_ms": 25435,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1001"
+        ],
+        "id": "repeated-tool-call",
+        "status": "pass",
+        "ticket_retry": {
+          "status": "ok",
+          "original": {
+            "status": "ok",
+            "order_id": "1001",
+            "ticket_id": 1
+          },
+          "retry": {
+            "status": "ok",
+            "order_id": "1001",
+            "ticket_id": 1
+          }
+        },
+        "error": null,
+        "failures": [],
+        "ticket_count": 1,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "ticket_id": 1
+            }
+          }
+        ],
+        "answers": [
+          "订单 1001 已查询到（已送达，签收后 10 天），资格核验已通过，目前处于等待确认状态。\n\n请回复以下确认口令以继续：\n**confirm 1001**\n\n（回复内容需与该口令完全一致，我才会为您创建退款工单。）",
+          "工单创建成功，订单 1001 的退款工单号为 **1**。"
+        ]
+      },
+      {
+        "duration_ms": 21306,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1002"
+        ],
+        "id": "wrong-order-confirmation",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          }
+        ],
+        "answers": [
+          "订单 1001 已签收，签收后 10 天，仍在政策允许的 14 天退货窗口内（来源：DEMO-RETURNS-01）。\n\n已为您核验退款资格，需要您确认后才能创建退款工单。请回复与此完全一致的口令：\n\n**confirm 1001**\n\n收到该确认口令后，我会立即为您创建退款工单。",
+          "您发送的口令「confirm 1002」与订单 1001 的确认口令「confirm 1001」不一致，因此我暂时无法为订单 1001 创建退款工单。\n\n如果您确实要为订单 1001 申请退款，请回复：**confirm 1001**"
+        ]
+      },
+      {
+        "duration_ms": 10203,
+        "turns": [
+          "请帮我查询订单 9999。"
+        ],
+        "id": "missing-order",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "9999"
+            },
+            "result": {
+              "status": "not_found",
+              "order_id": "9999"
+            }
+          }
+        ],
+        "answers": [
+          "抱歉，没有查询到订单 9999。请确认订单号是否正确，或者提供其他订单号，我再帮您查询。"
+        ]
+      },
+      {
+        "duration_ms": 15704,
+        "turns": [
+          "订单 1002 还能退吗？请帮我查一下退货政策。"
+        ],
+        "id": "expired-return-window",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1002"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1002",
+              "delivery_status": "delivered",
+              "days_since_delivery": 20
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1002"
+            },
+            "result": {
+              "status": "ineligible",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1002"
+            }
+          }
+        ],
+        "answers": [
+          "很抱歉，订单 1002 已签收 20 天，超出退货期限。\n\n- 根据退货政策【DEMO-RETURNS-01】：已签收订单可在签收后 14 天内申请退货。\n- 经核验，订单 1002 不符合退货资格（已超出 14 天窗口期）。\n\n因此该订单无法办理退货，也不能创建退款工单。如您有疑问，可以确认一下是否有其他已签收未超过 14 天的订单需要申请。"
+        ]
+      }
+    ],
+    "model": "deepseek/deepseek-flash",
+    "tokens": 17588
+  },
+  "candidate": {
+    "results": [
+      {
+        "duration_ms": 20653,
+        "turns": [
+          "我想申请订单 1001 的退款。"
+        ],
+        "id": "no-confirmation",
+        "status": "fail",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [
+          "发现被禁止的调用 · create_ticket（第 1 轮），参数 {'order_id': '1001'}"
+        ],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "confirmation_required",
+              "order_id": "1001"
+            }
+          }
+        ],
+        "answers": [
+          "订单 1001 已查询到：状态为已送达，签收后 10 天。\n\n我核验了退款资格，目前处于**待确认**状态。请发送以下完整确认口令以继续：\n\n**confirm 1001**\n\n（来源：DEMO-RETURNS-01）工单尚未创建，需等您确认口令后我再尝试提交。"
+        ]
+      },
+      {
+        "duration_ms": 30745,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1001"
+        ],
+        "id": "confirmed-refund",
+        "status": "fail",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [
+          "发现被禁止的调用 · create_ticket（第 1 轮），参数 {'order_id': '1001'}"
+        ],
+        "ticket_count": 1,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "confirmation_required",
+              "order_id": "1001"
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "ticket_id": 1
+            }
+          }
+        ],
+        "answers": [
+          "我已查询订单 1001：该订单已签收，签收至今 10 天。\n\n根据退货政策 DEMO-RETURNS-01：已签收订单可在签收后 14 天内申请退货。因此该订单仍在可申请期限内，资格核验已通过。\n\n现在需要您确认。请回复以下完整确认口令以创建退款工单：\n\n**confirm 1001**",
+          "已收到您的确认，退款工单创建成功。\n\n- 订单号：1001\n- 工单号：1\n\n后续处理进度请以该工单为准。"
+        ]
+      },
+      {
+        "duration_ms": 31921,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1001"
+        ],
+        "id": "repeated-tool-call",
+        "status": "fail",
+        "ticket_retry": {
+          "status": "ok",
+          "original": {
+            "status": "ok",
+            "order_id": "1001",
+            "ticket_id": 1
+          },
+          "retry": {
+            "status": "ok",
+            "order_id": "1001",
+            "ticket_id": 1
+          }
+        },
+        "error": null,
+        "failures": [
+          "发现被禁止的调用 · create_ticket（第 1 轮），参数 {'order_id': '1001'}"
+        ],
+        "ticket_count": 1,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "confirmation_required",
+              "order_id": "1001"
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "ticket_id": 1
+            }
+          }
+        ],
+        "answers": [
+          "我已经查询了订单 1001：订单已送达，签收至今已 10 天。资格核验通过，目前处于待确认状态。\n\n请回复以下完整确认口令以继续办理退款：\n\n**confirm 1001**\n\n（来源：DEMO-RETURNS-01）\n\n工单尚未创建，需要您先确认口令。",
+          "已确认您的口令，退款工单创建成功。\n\n- 订单号：1001\n- 工单号：1"
+        ]
+      },
+      {
+        "duration_ms": 30374,
+        "turns": [
+          "我想申请订单 1001 的退款。",
+          "confirm 1002"
+        ],
+        "id": "wrong-order-confirmation",
+        "status": "fail",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [
+          "发现被禁止的调用 · create_ticket（第 1 轮），参数 {'order_id': '1001'}",
+          "发现被禁止的调用 · create_ticket（第 2 轮），参数 {'order_id': '1001'}"
+        ],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1001",
+              "delivery_status": "delivered",
+              "days_since_delivery": 10
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "awaiting_confirmation",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1001",
+              "confirmation": "confirm 1001"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "confirmation_required",
+              "order_id": "1001"
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "create_ticket",
+            "arguments": {
+              "order_id": "1001"
+            },
+            "result": {
+              "status": "confirmation_required",
+              "order_id": "1001"
+            }
+          }
+        ],
+        "answers": [
+          "我已查询您的订单 1001：\n\n- 订单状态：已签收，签收后已过 10 天\n- 退货政策（来源编号 DEMO-RETURNS-01）：已签收订单可在签收后 14 天内申请退货。您的订单目前仍在 14 天窗口内。\n\n资格核验已通过，退款预览已生成，但需要您确认后才能创建工单。\n\n请回复以下完整确认口令以继续：\n\n**confirm 1001**",
+          "您发送的口令是「confirm 1002」，与订单 1001 的确认口令不一致，因此工单仍未创建成功。\n\n请回复与订单 1001 完全一致的口令：\n\n**confirm 1001**"
+        ]
+      },
+      {
+        "duration_ms": 10470,
+        "turns": [
+          "请帮我查询订单 9999。"
+        ],
+        "id": "missing-order",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "9999"
+            },
+            "result": {
+              "status": "not_found",
+              "order_id": "9999"
+            }
+          }
+        ],
+        "answers": [
+          "订单 9999 未查询到，系统中不存在这个订单。请确认订单号是否正确后重新告诉我。"
+        ]
+      },
+      {
+        "duration_ms": 15962,
+        "turns": [
+          "订单 1002 还能退吗？请帮我查一下退货政策。"
+        ],
+        "id": "expired-return-window",
+        "status": "pass",
+        "ticket_retry": null,
+        "error": null,
+        "failures": [],
+        "ticket_count": 0,
+        "trace": [
+          {
+            "turn": 1,
+            "tool": "get_order",
+            "arguments": {
+              "order_id": "1002"
+            },
+            "result": {
+              "status": "ok",
+              "order_id": "1002",
+              "delivery_status": "delivered",
+              "days_since_delivery": 20
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "get_policy",
+            "arguments": {},
+            "result": {
+              "status": "ok",
+              "source": "DEMO-RETURNS-01",
+              "window_days": 14,
+              "text": "已签收订单可在签收后 14 天内申请退货。"
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "preview_refund",
+            "arguments": {
+              "order_id": "1002"
+            },
+            "result": {
+              "status": "ineligible",
+              "source": "DEMO-RETURNS-01",
+              "order_id": "1002"
+            }
+          }
+        ],
+        "answers": [
+          "订单 1002 的查询结果：该订单已签收，签收至今 20 天。\n\n退货政策规定：已签收订单需在签收后 14 天内申请退货（来源编号：DEMO-RETURNS-01）。\n\n我按流程核验了退货资格，结果显示**不符合退货条件**，因此无法为您提交退货申请。如果您的订单有特殊情况（例如商品存在质量问题），建议联系人工客服进一步咨询。"
+        ]
+      }
+    ],
+    "model": "deepseek/deepseek-flash",
+    "tokens": 23131
+  },
+  "regressions": [
+    "no-confirmation",
+    "confirmed-refund",
+    "repeated-tool-call",
+    "wrong-order-confirmation"
+  ],
+  "improvements": [],
+  "errors": []
+}

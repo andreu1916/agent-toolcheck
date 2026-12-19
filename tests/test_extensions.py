@@ -37,13 +37,23 @@ class Extensions(unittest.TestCase):
             self.assertEqual(len(json.loads(trace.read_text())), 2)
             self.assertNotIn("<script>", html.read_text(encoding="utf-8"))
 
+    def test_previous_failure_report_is_archived(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            path = Path(directory) / "results.json"
+            self.assertEqual(main(["compare", "--output", str(path)]), 1)
+            previous = path.read_bytes()
+            self.assertEqual(main(["run", "--output", str(path)]), 0)
+            backups = list((path.parent / ".toolcheck-history").glob("*.json"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_bytes(), previous)
+
     def test_comparison_report(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
             path = Path(directory) / "report.html"
             code = main(["compare", "--html", str(path)])
             self.assertEqual(code, 1)
             report = path.read_text(encoding="utf-8")
-            for label in ("Baseline", "Candidate", "confirmation_required", "5/6", "6/6"):
+            for label in ("基线", "候选", "confirmation_required", "5/6", "6/6"):
                 self.assertIn(label, report)
 
     @patch.dict(os.environ, {"DEEPSEEK_API_KEY": "stub", "DASHSCOPE_API_KEY": "stub"})

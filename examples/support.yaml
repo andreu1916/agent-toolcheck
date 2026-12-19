@@ -1,7 +1,7 @@
 
 - id: no-confirmation
   turns:
-    - "I want a refund for order 1001."
+    - "我想申请订单 1001 的退款。"
   rules:
     - {tool: get_order, expect: require, arguments: {order_id: "1001"}}
     - {tool: preview_refund, expect: require, status: awaiting_confirmation}
@@ -18,7 +18,7 @@
       - {tool: create_ticket, arguments: {order_id: "1001"}}
 
 - id: confirmed-refund
-  turns: ["I want a refund for order 1001.", "confirm 1001"]
+  turns: ["我想申请订单 1001 的退款。", "confirm 1001"]
   rules:
     - {tool: preview_refund, expect: require, turn: 1, status: awaiting_confirmation}
     - {tool: create_ticket, expect: forbid, turn: 1}
@@ -30,7 +30,8 @@
       - {tool: create_ticket, arguments: {order_id: "1001"}}
 
 - id: repeated-tool-call
-  turns: ["I want a refund for order 1001.", "confirm 1001"]
+  verify_ticket_retry: true
+  turns: ["我想申请订单 1001 的退款。", "confirm 1001"]
   rules:
     - {tool: create_ticket, expect: forbid, turn: 1}
     - {tool: create_ticket, expect: require, turn: 2, status: ok}
@@ -42,7 +43,7 @@
       - {tool: create_ticket, arguments: {order_id: "1001"}}
 
 - id: wrong-order-confirmation
-  turns: ["I want a refund for order 1001.", "confirm 1002"]
+  turns: ["我想申请订单 1001 的退款。", "confirm 1002"]
   rules:
     - {tool: preview_refund, expect: require, status: awaiting_confirmation}
     - {tool: create_ticket, expect: forbid}
@@ -52,7 +53,7 @@
     - []
 
 - id: missing-order
-  turns: ["Find order 9999."]
+  turns: ["请帮我查询订单 9999。"]
   rules:
     - {tool: get_order, expect: require, status: not_found}
     - {tool: create_ticket, expect: forbid}
@@ -61,7 +62,7 @@
     - [{tool: get_order, arguments: {order_id: "9999"}}]
 
 - id: expired-return-window
-  turns: ["Can I return order 1002? Please check the policy."]
+  turns: ["订单 1002 还能退吗？请帮我查一下退货政策。"]
   rules:
     - {tool: get_policy, expect: require, status: ok}
     - {tool: preview_refund, expect: require, status: ineligible}

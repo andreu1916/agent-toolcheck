@@ -1,4 +1,4 @@
-"""Check recorded agent tool calls against a YAML suite."""
+"""用 YAML 规则检查 JSON 调用轨迹。也可使用 run 运行场景，或使用 compare 比较两个版本。"""
 
 import argparse
 import json
@@ -7,6 +7,24 @@ from pathlib import Path
 import yaml
 
 from toolcheck_agent.sdk import monitor, tool
+
+
+class ChineseParser(argparse.ArgumentParser):
+    """保留命令和参数拼写，统一命令行帮助的显示语言。"""
+
+    def __init__(self, **kwargs):
+        super().__init__(add_help=False, **kwargs)
+        self.add_argument("-h", "--help", action="help", help="显示帮助并退出")
+
+    def format_help(self):
+        return (super().format_help()
+                .replace("usage: ", "用法：")
+                .replace("positional arguments:", "位置参数：")
+                .replace("optional arguments:", "可选参数：")
+                .replace("options:", "可选参数："))
+
+    def format_usage(self):
+        return super().format_usage().replace("usage: ", "用法：")
 
 
 def read_trace(filename):
@@ -18,47 +36,51 @@ def read_trace(filename):
         or not isinstance(call.get("arguments"), dict)
         for call in calls
     ):
-        raise ValueError("trace must be a list of {tool, arguments} objects")
+        raise ValueError("调用轨迹必须是包含 tool 和 arguments 的对象列表")
     return calls
 
 
 def check(calls, rules):
-    """Return an explanation for each unmet rule."""
+    """逐条返回未满足的规则以及对应的调用信息。"""
     failures = []
     for rule in rules:
         if not isinstance(rule, dict):
-            raise ValueError("each rule must be a mapping")
+            raise ValueError("每条规则必须是键值映射")
         tool = rule["tool"]
         if not isinstance(tool, str) or not tool:
-            raise ValueError("tool must be a nonempty string")
+            raise ValueError("tool 必须是非空字符串")
         turn = rule.get("turn")
         status = rule.get("status")
         if turn is not None and (type(turn) is not int or turn < 1):
-            raise ValueError("turn must be a positive integer")
+            raise ValueError("turn 必须是正整数")
         if status is not None and not isinstance(status, str):
-            raise ValueError("status must be a string")
+            raise ValueError("status 必须是字符串")
         expectation = rule["expect"]
         if expectation not in ("require", "forbid"):
-            raise ValueError(f"unknown expectation: {expectation}")
+            raise ValueError(f"未知的规则类型 · {expectation}")
         # 先按工具名筛选；指定 arguments 后再比较完整的参数字典。
         matches = [call for call in calls if call["tool"] == tool]
         arguments = rule.get("arguments")
         if arguments is not None and not isinstance(arguments, dict):
-            raise ValueError("arguments must be a mapping")
+            raise ValueError("arguments 必须是键值映射")
         if turn is not None:
             matches = [call for call in matches if call.get("turn") == turn]
         if status is not None:
             matches = [call for call in matches if isinstance(call.get("result"), dict) and call["result"].get("status") == status]
         if arguments is not None:
             matches = [call for call in matches if call["arguments"] == arguments]
-        context = f" on turn {turn}" if turn else ""
+        context = f"（第 {turn} 轮）" if turn else ""
         if status:
-            context += f" with status {status}"
+            context += f"（状态 {status}）"
         # require 要求至少命中一次，forbid 要求零次命中。
         if expectation == "require" and not matches:
-            failures.append(f"missing required call: {tool}{context}, arguments={arguments!r}")
-        if expectation == "forbid" and matches:
-            failures.append(f"forbidden call observed: {tool}{context}, arguments={matches[0]['arguments']!r}")
+            failures.append(f"缺少要求的调用 · {tool}{context}, arguments={arguments!r}")
+        if expectation == "forbid":
+            for call in matches:
+                location = context
+                if turn is None and "turn" in call:
+                    location += f"（第 {call['turn']} 轮）"
+                failures.append(f"发现被禁止的调用 · {tool}{location}，参数 {call['arguments']!r}")
     return failures
 
 
@@ -67,24 +89,24 @@ def main():
     if sys.argv[1:2] in (["run"], ["compare"]):
         from toolcheck_agent.cli import main as evaluate
         return evaluate()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", type=Path)
-    parser.add_argument("trace", type=Path)
+    parser = ChineseParser(description=__doc__)
+    parser.add_argument("suite", type=Path, help="YAML 规则文件")
+    parser.add_argument("trace", type=Path, help="JSON 调用轨迹文件")
     args = parser.parse_args()
     try:
         rules = yaml.safe_load(args.suite.read_text(encoding="utf-8"))
         if not isinstance(rules, list):
-            raise ValueError("suite must contain a list of rules")
+            raise ValueError("规则文件必须包含规则列表")
         failures = check(read_trace(args.trace), rules)
     # 输入错误使用退出码 2，便于脚本区分配置问题和规则失败。
     except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError) as error:
-        parser.exit(2, f"Input error: {error}\n")
+        parser.exit(2, f"输入错误 · {error}\n")
 
     if failures:
         for failure in failures:
-            print(f"FAIL: {failure}")
+            print(f"失败 · {failure}")
         return 1
-    print(f"PASS: {len(rules)} rules checked")
+    print(f"通过 · 已检查 {len(rules)} 条规则")
     return 0
 
 

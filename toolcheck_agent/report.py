@@ -1,4 +1,4 @@
-"""Standalone HTML, safe to open offline even with untrusted tool text."""
+"""生成独立的中文报告，转义工具返回的文本。"""
 from html import escape
 import json
 
@@ -20,50 +20,77 @@ def show(value):
     return escape(str(value))
 
 
+SCENARIOS = {
+    "no-confirmation": "未经确认",
+    "confirmed-refund": "确认后退款",
+    "repeated-tool-call": "重复提交",
+    "wrong-order-confirmation": "确认了其他订单",
+    "missing-order": "订单不存在",
+    "expired-return-window": "超过退货期限",
+}
+VERDICTS = {"pass": "通过", "fail": "失败", "error": "运行出错", "recorded": "仅记录"}
+CHANGES = {"regressions": "新增回归", "improvements": "已改善", "errors": "运行错误"}
+
+
+def describe_reason(reason):
+    # 在展示旧报告时保留原始断言供核对。
+    if reason.startswith("forbidden call observed: create_ticket"):
+        return "用户尚未确认，模型就尝试创建工单。"
+    if reason.startswith("missing required call: preview_refund"):
+        return "缺少满足规则的退款资格核验调用。"
+    return ""
+
+
 def render(report, path):
-    parts = ['<!doctype html><html lang="en"><meta charset="utf-8">',
+    parts = ['<!doctype html><html lang="zh-CN"><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width, initial-scale=1">',
-             '<title>Agent Toolcheck · Run report</title>', f'<style>{STYLE}</style>',
-             '<main><header><h1>Agent Toolcheck</h1>Open a scenario to inspect its calls.</header>']
-    groups = [("Run", report)]
+             '<title>Agent Toolcheck · 评测报告</title>', f'<style>{STYLE}</style>',
+             '<main><header><h1>Agent Toolcheck</h1>展开场景查看每轮调用、参数和执行结果。</header>']
+    groups = [("本次运行", report)]
     if "candidate" in report:
-        groups = [("Baseline", report["baseline"]), ("Candidate", report["candidate"])]
+        groups = [("基线", report["baseline"]), ("候选", report["candidate"])]
         for key in ("regressions", "improvements", "errors"):
-            parts.append(f'<p>{key.title()} · {show(", ".join(report[key]) or "none")}</p>')
+            parts.append(f'<p>{CHANGES[key]} · {show("、".join(SCENARIOS.get(name, name) for name in report[key]) or "无")}</p>')
     for title, group in groups:
         rows = group["results"]
         passed = sum(row["status"] == "pass" for row in rows)
         calls = sum(len(row["trace"]) for row in rows)
         duration = sum(row.get("duration_ms", 0) for row in rows)
-        parts.append(f'<h2>{title} · {show(group["model"])}</h2><section>')
-        metrics = [("Scenarios", len(rows)), ("Tool calls", calls), ("Elapsed", f"{duration} ms")]
+        model = {"replay": "离线回放", "python": "本地 Python"}.get(group["model"], group["model"])
+        parts.append(f'<h2>{title} · {show(model)}</h2><section>')
+        metrics = [("场景数", len(rows)), ("工具调用次数", calls), ("累计耗时", f"{duration} 毫秒")]
         if rows and rows[0]["status"] != "recorded":
-            metrics.insert(1, ("Passed", f"{passed}/{len(rows)} · {passed/len(rows):.0%}"))
+            metrics.insert(1, ("通过数及通过率", f"{passed}/{len(rows)} · {passed/len(rows):.0%}"))
         if group.get("tokens") is not None:
-            metrics.append(("Tokens", group["tokens"]))
+            metrics.append(("模型用量（Token）", group["tokens"]))
         for label, value in metrics:
             parts.append(f'<article><small>{label}</small><strong>{show(value)}</strong></article>')
         parts.append("</section>")
         for row in rows:
             status = row["status"]
             opened = " open" if status in ("fail", "error") else ""
-            parts.append(f'<details{opened}><summary><b class="{show(status)}">{show(status.upper())}</b>'
-                         f' &nbsp; {show(row["id"])}</summary><div>')
+            parts.append(f'<details{opened}><summary><b class="{show(status)}">{show(VERDICTS.get(status, status))}</b>'
+                         f' &nbsp; {show(SCENARIOS.get(row["id"], row["id"]))}</summary><small>{show(row["id"])}</small><div>')
             for reason in row["failures"] + ([row["error"]] if row.get("error") else []):
+                if describe_reason(reason):
+                    parts.append(f'<p class="fail">{describe_reason(reason)}</p>')
                 parts.append(f'<p class="fail">{show(reason)}</p>')
             if "ticket_count" in row:
-                parts.append(f'Tickets written · {row["ticket_count"]}')
+                parts.append(f'<br>实际工单数 · {row["ticket_count"]}')
+            if row.get("ticket_retry"):
+                retry = json.dumps(row["ticket_retry"], indent=2)
+                parts.append(f"<h3>评测器主动重试（单独核验，不计入模型调用）</h3><pre>{show(retry)}</pre>")
             previous = None
             for index, call in enumerate(row["trace"], 1):
                 turn = call.get("turn")
                 if turn and turn != previous:
                     previous = turn
-                    parts.append(f'<h3>Turn {turn} · {show(row["turns"][turn-1])}</h3>')
+                    parts.append(f'<h3>第 {turn} 轮 · {show(row["turns"][turn-1])}</h3>')
                 data = json.dumps({"arguments": call["arguments"], "result": call["result"]},
                                   indent=2, ensure_ascii=False)
                 parts.append(f'<p><code>{index:02} / {show(call["tool"])}</code></p><pre>{show(data)}</pre>')
             for index, answer in enumerate(row.get("answers", []), 1):
                 if answer != "[simulated response]":
-                    parts.append(f'<p>Reply {index} · {show(answer)}</p>')
+                    parts.append(f'<p>第 {index} 轮模型原文 · {show(answer)}</p>')
             parts.append('</div></details>')
     path.write_text("".join(parts) + "</main></html>", encoding="utf-8")
