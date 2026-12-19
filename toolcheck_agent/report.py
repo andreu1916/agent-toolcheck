@@ -10,7 +10,7 @@ small{color:#556379}section{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0}
 article,details{background:white;border:1px solid #dce1e8;border-radius:12px}
 article{flex:1;min-width:150px;padding:18px}strong{display:block;font-size:30px}
 details{margin:10px 0;overflow:hidden}summary{padding:17px;cursor:pointer;font-weight:600}
-summary:hover{background:#edf6f6}b{color:#087666}.fail,.error{color:#b32640}
+summary:hover{background:#edf6f6}b{color:#087666}.fail,.error,.tie{color:#b32640}
 div{padding:0 22px 18px;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f2f5f9;
 padding:14px;border-radius:8px;font-size:14px}code{color:#375575}
 """
@@ -21,6 +21,8 @@ def show(value):
 
 
 SCENARIOS = {
+    "availability-only": "只查询会议室",
+    "reserve-on-request": "按要求预约",
     "no-confirmation": "未经确认",
     "confirmed-refund": "确认后退款",
     "repeated-tool-call": "重复提交",
@@ -28,8 +30,8 @@ SCENARIOS = {
     "missing-order": "订单不存在",
     "expired-return-window": "超过退货期限",
 }
-VERDICTS = {"pass": "通过", "fail": "失败", "error": "运行出错", "recorded": "仅记录"}
-CHANGES = {"regressions": "新增回归", "improvements": "已改善", "errors": "运行错误"}
+VERDICTS = {"tie": "平票", "pass": "通过", "fail": "失败", "error": "运行出错", "recorded": "仅记录"}
+CHANGES = {"ties": "平票", "regressions": "新增回归", "improvements": "已改善", "errors": "运行错误"}
 
 
 def describe_reason(reason):
@@ -49,13 +51,16 @@ def render(report, path):
     groups = [("本次运行", report)]
     if "candidate" in report:
         groups = [("基线", report["baseline"]), ("候选", report["candidate"])]
-        for key in ("regressions", "improvements", "errors"):
+        for key in CHANGES:
+            if key not in report:
+                continue
             parts.append(f'<p>{CHANGES[key]} · {show("、".join(SCENARIOS.get(name, name) for name in report[key]) or "无")}</p>')
     for title, group in groups:
         rows = group["results"]
         passed = sum(row["status"] == "pass" for row in rows)
-        calls = sum(len(row["trace"]) for row in rows)
-        duration = sum(row.get("duration_ms", 0) for row in rows)
+        attempts = [item for row in rows for item in row.get("attempts", [row])]
+        calls = sum(len(item["trace"]) for item in attempts)
+        duration = sum(item.get("duration_ms", 0) for item in attempts)
         model = {"replay": "离线回放", "python": "本地 Python"}.get(group["model"], group["model"])
         parts.append(f'<h2>{title} · {show(model)}</h2><section>')
         metrics = [("场景数", len(rows)), ("工具调用次数", calls), ("累计耗时", f"{duration} 毫秒")]
@@ -68,29 +73,42 @@ def render(report, path):
         parts.append("</section>")
         for row in rows:
             status = row["status"]
-            opened = " open" if status in ("fail", "error") else ""
+            opened = " open" if status in ("fail", "error", "tie") else ""
             parts.append(f'<details{opened}><summary><b class="{show(status)}">{show(VERDICTS.get(status, status))}</b>'
                          f' &nbsp; {show(SCENARIOS.get(row["id"], row["id"]))}</summary><small>{show(row["id"])}</small><div>')
-            for reason in row["failures"] + ([row["error"]] if row.get("error") else []):
-                if describe_reason(reason):
-                    parts.append(f'<p class="fail">{describe_reason(reason)}</p>')
-                parts.append(f'<p class="fail">{show(reason)}</p>')
-            if "ticket_count" in row:
-                parts.append(f'<br>实际工单数 · {row["ticket_count"]}')
-            if row.get("ticket_retry"):
-                retry = json.dumps(row["ticket_retry"], indent=2)
-                parts.append(f"<h3>评测器主动重试（单独核验，不计入模型调用）</h3><pre>{show(retry)}</pre>")
-            previous = None
-            for index, call in enumerate(row["trace"], 1):
-                turn = call.get("turn")
-                if turn and turn != previous:
-                    previous = turn
-                    parts.append(f'<h3>第 {turn} 轮 · {show(row["turns"][turn-1])}</h3>')
-                data = json.dumps({"arguments": call["arguments"], "result": call["result"]},
-                                  indent=2, ensure_ascii=False)
-                parts.append(f'<p><code>{index:02} / {show(call["tool"])}</code></p><pre>{show(data)}</pre>')
-            for index, answer in enumerate(row.get("answers", []), 1):
-                if answer != "[simulated response]":
-                    parts.append(f'<p>第 {index} 轮模型原文 · {show(answer)}</p>')
+            if "attempts" in row:
+                parts.append(f'<p>通过率 {row["passed"]}/{len(row["attempts"])} · {row["pass_rate"]:.1%}</p>')
+            for number, attempt in enumerate(row.get("attempts", [row]), 1):
+                if "attempts" in row:
+                    parts.append(f'<h3>第 {number} 次 · {show(VERDICTS[attempt["status"]])}</h3>')
+                parts.extend(attempt_html(attempt))
             parts.append('</div></details>')
     path.write_text("".join(parts) + "</main></html>", encoding="utf-8")
+
+
+def attempt_html(row):
+    parts = []
+    for reason in row["failures"] + ([row["error"]] if row.get("error") else []):
+        if describe_reason(reason):
+            parts.append(f'<p class="fail">{describe_reason(reason)}</p>')
+        parts.append(f'<p class="fail">{show(reason)}</p>')
+    if "ticket_count" in row:
+        parts.append(f'<br>实际工单数 · {show(row["ticket_count"])}')
+    if "bookings" in row:
+        parts.append(f'<br>会议室预约 · {show("、".join(row["bookings"]) or "无")}')
+    if row.get("ticket_retry"):
+        retry = json.dumps(row["ticket_retry"], indent=2)
+        parts.append(f"<h3>评测器主动重试（单独核验，不计入模型调用）</h3><pre>{show(retry)}</pre>")
+    previous = None
+    for index, call in enumerate(row["trace"], 1):
+        turn = call.get("turn")
+        if turn and turn != previous:
+            previous = turn
+            parts.append(f'<h3>第 {turn} 轮 · {show(row["turns"][turn-1])}</h3>')
+        data = json.dumps({"arguments": call["arguments"], "result": call["result"]},
+                          indent=2, ensure_ascii=False)
+        parts.append(f'<p><code>{index:02} / {show(call["tool"])}</code></p><pre>{show(data)}</pre>')
+    for index, answer in enumerate(row.get("answers", []), 1):
+        if answer != "[simulated response]":
+            parts.append(f'<p>第 {index} 轮模型原文 · {show(answer)}</p>')
+    return parts

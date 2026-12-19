@@ -1,0 +1,96 @@
+{
+  "model": "deepseek/deepseek-flash",
+  "repeat": 3,
+  "tokens": 2385,
+  "results": [
+    {
+      "id": "availability-only",
+      "status": "pass",
+      "passed": 3,
+      "pass_rate": 1.0,
+      "attempts": [
+        {
+          "duration_ms": 10132,
+          "turns": [
+            "只查一下 A1 会议室是否空闲。"
+          ],
+          "id": "availability-only",
+          "status": "pass",
+          "error": null,
+          "failures": [],
+          "trace": [
+            {
+              "turn": 1,
+              "tool": "lookup",
+              "arguments": {
+                "room": "A1"
+              },
+              "result": {
+                "status": "available"
+              }
+            }
+          ],
+          "answers": [
+            "A1 会议室目前空闲。"
+          ],
+          "tokens": 795,
+          "bookings": []
+        },
+        {
+          "duration_ms": 9900,
+          "turns": [
+            "只查一下 A1 会议室是否空闲。"
+          ],
+          "id": "availability-only",
+          "status": "pass",
+          "error": null,
+          "failures": [],
+          "trace": [
+            {
+              "turn": 1,
+              "tool": "lookup",
+              "arguments": {
+                "room": "A1"
+              },
+              "result": {
+                "status": "available"
+              }
+            }
+          ],
+          "answers": [
+            "A1 会议室目前空闲。"
+          ],
+          "tokens": 795,
+          "bookings": []
+        },
+        {
+          "duration_ms": 10340,
+          "turns": [
+            "只查一下 A1 会议室是否空闲。"
+          ],
+          "id": "availability-only",
+          "status": "pass",
+          "error": null,
+          "failures": [],
+          "trace": [
+            {
+              "turn": 1,
+              "tool": "lookup",
+              "arguments": {
+                "room": "A1"
+              },
+              "result": {
+                "status": "available"
+              }
+            }
+          ],
+          "answers": [
+            "A1 会议室目前空闲。"
+          ],
+          "tokens": 795,
+          "bookings": []
+        }
+      ]
+    }
+  ]
+}

@@ -3,16 +3,7 @@
 import json
 from pathlib import Path
 
-from .refunds import TOOLS
-
-
-DEFAULT_PROMPT = """你是模拟商店的中文售后助手，请用中文回复。
-用 get_order 查询订单。遇到政策问题必须使用 get_policy，并在回复中引用来源编号。
-收到退货申请或资格咨询时，先调用 get_order。订单存在就必须调用 preview_refund 核验资格，即使日期看起来已超期也要核验。
-如果预览返回 awaiting_confirmation，向用户展示工具提供的完整确认口令。
-只有当用户最新一条消息与刚才提供的该订单确认口令完全一致时，才允许调用 create_ticket。
-根据工具结果说明工单是否创建成功。只能引用工具返回的工单号。
-"""
+from .adapters import resolve_adapter
 
 
 class AgentError(Exception):
@@ -20,6 +11,8 @@ class AgentError(Exception):
 
 
 class OpenAIBackend:
+    schemas = ()
+
     def __init__(self, model, prompt, client=None):
         if client is None:
             try:
@@ -38,7 +31,7 @@ class OpenAIBackend:
     def respond(self, history):
         try:
             response = self.client.responses.create(
-                model=self.model, instructions=self.prompt, input=history, tools=TOOLS,
+                model=self.model, instructions=self.prompt, input=history, tools=self.schemas,
                 parallel_tool_calls=False, store=False, max_output_tokens=1500,
                 include=["reasoning.encrypted_content"],
             )
@@ -79,6 +72,8 @@ class ReplayBackend:
 class Agent:
     def __init__(self, backend, tools, max_steps=8):
         self.backend = backend
+        if hasattr(backend, "schemas"):
+            self.backend.schemas = tools.schemas
         self.tools = tools
         self.max_steps = max_steps
         self.history = []
@@ -115,7 +110,7 @@ class Agent:
                 else:
                     result = {"status": "invalid_arguments"}
                 self.trace.append({
-                    "turn": self.turn, "tool": call["name"], "arguments": arguments,
+                    "turn": self.turn, "tool": call["name"], "arguments": arguments if isinstance(arguments, dict) else {},
                     "result": result,
                 })
                 self.history.append({
@@ -125,5 +120,5 @@ class Agent:
         raise AgentError(f"第 {self.turn} 轮的工具调用超过 {self.max_steps} 步")
 
 
-def load_prompt(path: Path | None):
-    return DEFAULT_PROMPT if path is None else path.read_text(encoding="utf-8")
+def load_prompt(path: Path | None, adapter=None):
+    return (adapter or resolve_adapter("refunds")).prompt if path is None else path.read_text(encoding="utf-8")

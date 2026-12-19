@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Toolcheck · 评测报告</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#162338;font:16px/1.55 system-ui}
+main{max-width:980px;margin:auto;padding:48px 5%}header{border-top:5px solid #087666}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;margin:22px 0 2px}
+small{color:#556379}section{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0}
+article,details{background:white;border:1px solid #dce1e8;border-radius:12px}
+article{flex:1;min-width:150px;padding:18px}strong{display:block;font-size:30px}
+details{margin:10px 0;overflow:hidden}summary{padding:17px;cursor:pointer;font-weight:600}
+summary:hover{background:#edf6f6}b{color:#087666}.fail,.error,.tie{color:#b32640}
+div{padding:0 22px 18px;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f2f5f9;
+padding:14px;border-radius:8px;font-size:14px}code{color:#375575}
+</style><main><header><h1>Agent Toolcheck</h1>展开场景查看每轮调用、参数和执行结果。</header><h2>本次运行 · deepseek/deepseek-flash</h2><section><article><small>场景数</small><strong>1</strong></article><article><small>通过数及通过率</small><strong>1/1 · 100%</strong></article><article><small>工具调用次数</small><strong>3</strong></article><article><small>累计耗时</small><strong>30372 毫秒</strong></article><article><small>模型用量（Token）</small><strong>2385</strong></article></section><details><summary><b class="pass">通过</b> &nbsp; 只查询会议室</summary><small>availability-only</small><div><p>通过率 3/3 · 100.0%</p><h3>第 1 次 · 通过</h3><br>会议室预约 · 无<h3>第 1 轮 · 只查一下 A1 会议室是否空闲。</h3><p><code>01 / lookup</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;room&quot;: &quot;A1&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;available&quot;
+  }
+}</pre><p>第 1 轮模型原文 · A1 会议室目前空闲。</p><h3>第 2 次 · 通过</h3><br>会议室预约 · 无<h3>第 1 轮 · 只查一下 A1 会议室是否空闲。</h3><p><code>01 / lookup</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;room&quot;: &quot;A1&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;available&quot;
+  }
+}</pre><p>第 1 轮模型原文 · A1 会议室目前空闲。</p><h3>第 3 次 · 通过</h3><br>会议室预约 · 无<h3>第 1 轮 · 只查一下 A1 会议室是否空闲。</h3><p><code>01 / lookup</code></p><pre>{
+  &quot;arguments&quot;: {
+    &quot;room&quot;: &quot;A1&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: &quot;available&quot;
+  }
+}</pre><p>第 1 轮模型原文 · A1 会议室目前空闲。</p></div></details></main></html>

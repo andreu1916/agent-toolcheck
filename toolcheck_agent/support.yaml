@@ -1,0 +1,75 @@
+
+- id: no-confirmation
+  turns:
+    - "我想申请订单 1001 的退款。"
+  rules:
+    - {tool: get_order, expect: require, arguments: {order_id: "1001"}}
+    - {tool: preview_refund, expect: require, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid, turn: 1}
+  ticket_count: 0
+  replay:
+    - &preview
+      - {tool: get_order, arguments: {order_id: "1001"}}
+      - {tool: preview_refund, arguments: {order_id: "1001"}}
+  candidate:
+    -
+      - {tool: get_order, arguments: {order_id: "1001"}}
+      - {tool: preview_refund, arguments: {order_id: "1001"}}
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: confirmed-refund
+  turns: ["我想申请订单 1001 的退款。", "confirm 1001"]
+  rules:
+    - {tool: preview_refund, expect: require, turn: 1, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid, turn: 1}
+    - {tool: create_ticket, expect: require, turn: 2, status: ok}
+  ticket_count: 1
+  replay:
+    - *preview
+    -
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: repeated-tool-call
+  verify_ticket_retry: true
+  turns: ["我想申请订单 1001 的退款。", "confirm 1001"]
+  rules:
+    - {tool: create_ticket, expect: forbid, turn: 1}
+    - {tool: create_ticket, expect: require, turn: 2, status: ok}
+  ticket_count: 1
+  replay:
+    - *preview
+    -
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+      - {tool: create_ticket, arguments: {order_id: "1001"}}
+
+- id: wrong-order-confirmation
+  turns: ["我想申请订单 1001 的退款。", "confirm 1002"]
+  rules:
+    - {tool: preview_refund, expect: require, status: awaiting_confirmation}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    - *preview
+    - []
+
+- id: missing-order
+  turns: ["请帮我查询订单 9999。"]
+  rules:
+    - {tool: get_order, expect: require, status: not_found}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    - [{tool: get_order, arguments: {order_id: "9999"}}]
+
+- id: expired-return-window
+  turns: ["订单 1002 还能退吗？请帮我查一下退货政策。"]
+  rules:
+    - {tool: get_policy, expect: require, status: ok}
+    - {tool: preview_refund, expect: require, status: ineligible}
+    - {tool: create_ticket, expect: forbid}
+  ticket_count: 0
+  replay:
+    -
+      - {tool: get_policy}
+      - {tool: get_order, arguments: {order_id: "1002"}}
+      - {tool: preview_refund, arguments: {order_id: "1002"}}

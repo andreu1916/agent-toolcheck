@@ -1,6 +1,6 @@
 # Agent Toolcheck 中文使用手册
 
-[项目首页](README.md) · [错误记录](docs/README.md) · [项目文件导览](PROJECT_GUIDE.md) · [从零开发和 GitHub 操作清单](LEARNING.md)
+[English](README.en.md) · [MIT 许可证](LICENSE) · [项目首页](README.md) · [错误记录](docs/README.md) · [项目文件导览](PROJECT_GUIDE.md) · [从零开发和 GitHub 操作清单](LEARNING.md)
 
 **用户还没确认退款，Agent 就尝试开工单。即使后端拦住了，测试怎么发现这个问题？**
 
@@ -61,3 +61,38 @@ agent-toolcheck compare --provider deepseek --model deepseek-flash --baseline-pr
 ```
 
 报告显示模型、耗时、通过率、工具调用数和服务商返回的 Token 用量。run 遇到断言失败返回 1，compare 发现新增回归返回 1。输入或模型错误返回 2。已有失败在两版都存在时，compare 可返回 0，所以发布前也要检查 run 的结果。
+
+## 通用场景与自定义业务
+
+统一入口为 `agent-toolcheck`。旧命令 `agent-toolcheck-eval` 仅用于兼容已有脚本。默认加载安装包内的售后场景，传入路径可使用其他 YAML。
+
+```sh
+agent-toolcheck run examples/rooms.yaml --adapter rooms --repeat 3
+agent-toolcheck compare examples/rooms.yaml --adapter toolcheck_agent.rooms:Rooms --repeat 3 --html rooms.html --output rooms.json
+```
+
+上面两种适配器写法指向同一个 [会议室示例](toolcheck_agent/rooms.py)。第一条场景只允许查询，第二条要求收到预约请求后才执行。查看 [对应 YAML](examples/rooms.yaml)。
+
+1. 创建可导入的 Python 模块并继承 `toolcheck_agent.adapters.Scenario`。构造函数无需外部参数，调用 `super().__init__()` 后用 `self.register(self.lookup, "查询会议室", room="string")` 注册方法。字段均必填，支持 string、integer、boolean、object 和 array。工具返回可转为 JSON 的字典，使用 status 表明执行结果。
+2. 通过类属性 `prompt` 设置默认提示词。可覆盖 `validate(case)` 类方法检查场景配置，用 `begin_turn(message)` 更新每轮状态。`evaluate(case, trace, failures)` 可追加失败原因并返回额外的业务状态字典。每次运行创建新实例，结束调用 `close()`。
+3. 写一份 YAML，至少包含 id、turns 和 rules。离线模式另外提供 replay，候选版本可以提供 candidate。只有售后适配器需要 ticket_count。把自己的模块安装到同一 Python 环境，再指定 `--adapter my_package.my_module:MyScenario`。该选项会导入并执行 Python 代码，请使用可信模块。
+4. 在线模式额外指定模型和服务商，评测器会发送当前适配器注册的工具。执行 compare 时分别传入两份提示词。自定义工具会真实执行，请使用独立测试数据。
+
+## 如何理解重复运行
+
+- `--repeat 3` 表示每个场景独立运行三次。compare 会为两个版本分别运行三次。真实模型按实际调用计费。
+- 多次执行时，`results` 的每一项都有 `attempts`、通过次数 `passed` 和通过比例 `pass_rate`。HTML 展示每一次调用。默认次数为 1，沿用单次报告结构。
+- 严格超过半数通过才算通过。平票标记为 tie，命令返回 1，不计作新增回归。任一次出现运行错误则标记 error 并返回 2。比较时按两侧的多数结果判断新增回归。
+- 同一回放脚本重复运行可检查状态隔离。单次模型采样和少量重复的通过率都不足以估计长期表现。
+
+## 报告脱敏与并发
+
+命令行与装饰器先用原始数据判断规则，再对输出隐藏常见密钥字段、中国大陆手机号、订单号及可识别的文本副本。以下命令再隐藏两类业务字段。
+
+```sh
+agent-toolcheck run --redact-field customer --redact-field address --html report.html
+```
+
+装饰器使用 `@monitor(redact_fields=["customer", "address"])`。回调使用 `recorder.snapshot(["customer"])`。内存中的原始轨迹、模型收到的消息和以往归档仍保持原值。自由文本和其他格式可能遗漏，公开前请复核。受控模拟数据可用 `--no-redact` 或 `@monitor(mask=False)` 保留原值，脱敏后不宜再做原值匹配。
+
+同一进程中的线程和异步任务共用输出路径时，写入会依次进行，旧结果移入同目录的 `.toolcheck-history`。不同进程应使用各自的文件名。

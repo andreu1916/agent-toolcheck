@@ -1,5 +1,7 @@
 # Agent Toolcheck · 智能体工具调用回归测试
 
+[English](README.en.md) · [MIT 许可证](LICENSE) · [发行说明](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
+
 [中文使用手册](README.zh-CN.md) · [评测与错误记录](docs/README.md) · [项目导览](PROJECT_GUIDE.md) · [学习清单](LEARNING.md) · [自动化测试](https://github.com/andreu1916/agent-toolcheck/actions)
 
 **用户还没确认退款，智能体就尝试创建工单。后端拦住了写入，测试能发现这次违规吗？**
@@ -23,6 +25,19 @@ agent-toolcheck compare --html report.html --output comparison.json
 打开 `report.html`，展开「未经确认」。离线基线通过 6/6，候选通过 5/6。命令返回 1 表示捕获到预设的回归。查看 [离线报告](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html) 或 [真实模型的逐轮记录](docs/README.md)。
 
 只需安装工具时，可以执行 `python -m pip install git+https://github.com/andreu1916/agent-toolcheck.git`。本页使用相对路径的示例从仓库根目录执行。
+
+## 换成自己的业务
+
+默认演示使用售后场景。另一个例子是会议室助手，用户只查询空闲状态时，工具可以查询，禁止预约。候选版本会故意误订一次。
+
+```sh
+agent-toolcheck run examples/rooms.yaml --adapter rooms --repeat 3
+agent-toolcheck compare examples/rooms.yaml --adapter toolcheck_agent.rooms:Rooms --repeat 3 --html rooms.html
+```
+
+[会议室适配器](toolcheck_agent/rooms.py) 同时定义工具、模拟状态和最终断言。要接入自己的业务，可继承 `Scenario` 并传入已安装的 Python 模块和类名。[完整接入步骤](README.zh-CN.md) · [会议室实测结果](docs/runs/rooms.json)
+
+重复运行时每个场景按严格多数判定，平票单列。单次结果只代表这一次运行。离线脚本适合复现，真实模型的多次运行才会采样模型行为。默认输出隐藏常见密钥、手机号和订单号，使用 `--redact-field customer` 可追加字段。
 
 ## 怎么接入自己的项目
 
@@ -58,7 +73,7 @@ python -m pip install -e ".[frameworks]"
 python examples/framework_demo.py
 ```
 
-每次运行创建一个 `ToolRecorder`，通过 `config={"callbacks": [recorder]}` 传给工具或图，再用 `agent_toolcheck.check` 检查 `recorder.trace`。场景运行器会自动记录对话轮次，单独使用装饰器和回调时只记录工具调用。
+每次运行创建一个 `ToolRecorder`，通过 `config={"callbacks": [recorder]}` 传给工具或图，再用 `agent_toolcheck.check` 检查 `recorder.trace`，分享前调用 `recorder.snapshot()` 获取脱敏副本。场景运行器会自动记录对话轮次，单独使用装饰器和回调时只记录工具调用。
 
 ## 用真实模型比较提示词
 
@@ -73,4 +88,4 @@ agent-toolcheck compare --provider deepseek --model deepseek-flash --baseline-pr
 
 ## 参与开发
 
-运行 `python -m unittest discover -s tests -v` 验证改动。[自动化工作流](.github/workflows/test.yml) 会在 Python 3.10 和 3.12 上安装项目，验证离线场景、装饰器、LangChain 和 LangGraph。提交改动可参考 [分支和合并请求练习](LEARNING.md)。
+运行 `python -m unittest discover -s tests -v` 验证改动。[自动化工作流](.github/workflows/test.yml) 会在 Windows 和 Linux 的 Python 3.10、3.12 环境下安装项目，验证离线场景、装饰器、LangChain 和 LangGraph。提交改动可参考 [分支和合并请求练习](LEARNING.md)。

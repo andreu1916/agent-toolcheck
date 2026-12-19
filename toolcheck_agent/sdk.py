@@ -1,13 +1,12 @@
 """记录使用装饰器接入的同步与异步工具。"""
 from contextlib import contextmanager
 import inspect
-import json
 from contextvars import ContextVar
 from functools import wraps
-from pathlib import Path
 from time import perf_counter
 
-from .report import render
+from .privacy import redact
+from .storage import save_reports
 
 _active = ContextVar("toolcheck_trace", default=None)
 
@@ -54,10 +53,12 @@ def tool(fn):
     return _wrap(fn, invoke)
 
 
-def monitor(fn=None, *, output="trace.json", rules=None, html="report.html"):
-    """记录单次运行，并发执行时应指定不同输出路径。"""
+def monitor(fn=None, *, output="trace.json", rules=None, html="report.html",
+            redact_fields=(), mask=True):
+    """检查原始调用，写出脱敏后的轨迹和报告，并保留上一次结果。"""
     if fn is None:
-        return lambda target: monitor(target, output=output, rules=rules, html=html)
+        return lambda target: monitor(target, output=output, rules=rules, html=html,
+                                      redact_fields=redact_fields, mask=mask)
 
     @contextmanager
     def invoke(args, kwargs):
@@ -66,18 +67,26 @@ def monitor(fn=None, *, output="trace.json", rules=None, html="report.html"):
         trace = []
         token = _active.set(trace)
         start = perf_counter()
+        error = None
         try:
             yield lambda value: value
+        except BaseException as exc:
+            error = type(exc).__name__
+            raise
         finally:
             _active.reset(token)
-            Path(output).write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
-        failures = check(trace, rules or [])
-        if html:
-            render({"model": "python", "results": [{
-                "id": fn.__name__, "status": ("fail" if failures else "pass") if rules else "recorded",
+            failures = check(trace, rules or [])
+            status = "pass" if rules else "recorded"
+            if failures:
+                status = "fail"
+            report = {"model": "python", "results": [{
+                "id": fn.__name__, "status": "error" if error else status, "error": error,
                 "failures": failures, "trace": trace, "duration_ms": round((perf_counter()-start)*1000),
-            }]}, Path(html))
+            }]}
+            if mask:
+                report = redact([rules, report], redact_fields)[1]
+            save_reports(output, html, report, trace_only=True)
         if failures:
-            raise AssertionError("\n".join(failures))
+            raise AssertionError("\n".join(report["results"][0]["failures"]))
 
     return _wrap(fn, invoke)

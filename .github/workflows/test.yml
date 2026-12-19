@@ -7,9 +7,12 @@ permissions:
 
 jobs:
   offline:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     strategy:
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +20,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ".[frameworks,openai]"
+      - run: python -c "from toolcheck_agent.callbacks import ToolRecorder"
       - run: python -m unittest discover -s tests -v
       - run: agent-toolcheck run examples/support.yaml --html report.html
+      - run: agent-toolcheck run examples/rooms.yaml --adapter toolcheck_agent.rooms:Rooms --repeat 3
       - run: agent-toolcheck run
         working-directory: ${{ runner.temp }}
       - run: python examples/sdk_demo.py

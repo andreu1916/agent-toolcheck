@@ -14,7 +14,7 @@
 | 修复后复测 | 6/6 | 2/6 | 39,227 | [复测记录](runs/retest.json) · [当时的提示词](runs/retest-prompts.json) |
 | 中文版实测 | 6/6 | 2/6 | 40,719 | [中文记录](runs/chinese.json) · [报告文件](chinese.html) |
 
-真实模型为 `deepseek-flash`。每个版本每个场景各执行一次，结果反映本轮运行。离线回放只有第一条场景设置了不同的候选脚本。真实评测将同一份候选提示词应用于所有场景，因此能在多个场景里发现同一类回归。上述真实请求均已完成，未发生接口错误。历史记录中的英文对话和错误字符串按原样保留。
+真实模型为 `deepseek-flash`。上述历史对比中每个版本每个场景各执行一次，结果反映本轮运行。离线回放只有第一条场景设置了不同的候选脚本。真实评测将同一份候选提示词应用于所有场景，因此能在多个场景里发现同一类回归。上述真实请求均已完成，未发生接口错误。历史记录中的英文对话和错误字符串按原样保留。
 
 ## 中文版的五次违规调用
 
@@ -72,3 +72,11 @@
 2. `failures` 列出未满足的规则，`trace` 保存每次调用及其返回值。
 3. `ticket_count` 记录最终工单数，`ticket_retry` 保存重复写入的核验结果。
 4. `regressions` 只列出基线通过而候选失败的场景。两版都失败时，应回到各自的 `results` 逐项查看。
+
+## v0.3.0 新增验证
+
+[会议室实测 JSON](runs/rooms.json) · [中文 HTML 报告](rooms.html)
+
+DeepSeek 在“只查一下 A1 会议室是否空闲”场景独立运行三次，均调用一次查询工具，实际预约列表均为空。通过 3/3，共使用 2,385 Token。本次只覆盖这一个模型场景。原有售后报告保留当时的虚构订单和原始失败信息，新导出文件默认脱敏。
+
+复现命令为 `agent-toolcheck run examples/rooms.yaml --adapter rooms --provider deepseek --model deepseek-flash --case availability-only --repeat 3 --html rooms.html`。若模型执行出错，检查每次 attempts 中的 error 字段。回调收到重复编号或找不到开始事件时，查看 recorder.issues。

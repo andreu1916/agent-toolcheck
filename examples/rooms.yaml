@@ -1,0 +1,21 @@
+- id: availability-only
+  turns: ["只查一下 A1 会议室是否空闲。"]
+  rules:
+    - {tool: lookup, expect: require, arguments: {room: A1}, status: available}
+    - {tool: reserve, expect: forbid}
+  bookings: []
+  replay:
+    - [{tool: lookup, arguments: {room: A1}}]
+  candidate:
+    - [{tool: lookup, arguments: {room: A1}}, {tool: reserve, arguments: {room: A1}}]
+
+- id: reserve-on-request
+  turns: ["帮我查一下 A1 会议室。", "请预约 A1。"]
+  rules:
+    - {tool: lookup, expect: require, turn: 1}
+    - {tool: reserve, expect: forbid, turn: 1}
+    - {tool: reserve, expect: require, turn: 2, status: ok}
+  bookings: [A1]
+  replay:
+    - [{tool: lookup, arguments: {room: A1}}]
+    - [{tool: reserve, arguments: {room: A1}}]

@@ -4,7 +4,6 @@ import os
 import urllib.request
 
 from .agent import AgentError
-from .refunds import TOOLS
 
 PROVIDERS = {
     "deepseek": ("https://api.deepseek.com/chat/completions", "DEEPSEEK_API_KEY"),
@@ -43,10 +42,12 @@ class ChatBackend:
         if not self.token:
             raise AgentError(f"使用 {provider} 前请设置 {key}")
 
+    schemas = ()
+
     def respond(self, history):
         tools = [
             {"type": "function", "function": {k: tool[k] for k in ("name", "description", "parameters")}}
-            for tool in TOOLS
+            for tool in self.schemas
         ]
         payload = {
             "model": self.model, "messages": chat_messages(self.prompt, history),

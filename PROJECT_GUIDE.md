@@ -14,7 +14,7 @@
 | [agent_toolcheck.py](agent_toolcheck.py) | 检查已有调用轨迹。`read_trace()` 读 JSON，`check()` 按工具名、参数、轮次和结果状态检查 `require`、`forbid` 规则。完整评测也复用 `check()`。 |
 | [toolcheck_agent/__init__.py](toolcheck_agent/__init__.py) | 把目录声明为可导入的 Python 包。 |
 | [toolcheck_agent/cli.py](toolcheck_agent/cli.py) | 解析 `run` 和 `compare` 命令，接收场景文件、模型和报告路径，打印结果并返回退出码。 |
-| [toolcheck_agent/evaluation.py](toolcheck_agent/evaluation.py) | 加载 YAML，为每个场景建独立的内存数据库，运行并核对调用轨迹和工单数。比较两版结果并保存 JSON 报告。 |
+| [toolcheck_agent/evaluation.py](toolcheck_agent/evaluation.py) | 加载 YAML，为每次运行创建独立业务实例，运行并核对调用轨迹和工单数。比较两版结果并保存 JSON 报告。 |
 | [toolcheck_agent/agent.py](toolcheck_agent/agent.py) | 管理多轮对话和工具循环。模型发出调用，Python 执行工具，将结果按 `call_id` 回传，并记录调用。内含离线回放和 OpenAI Responses 两种后端。 |
 | [toolcheck_agent/refunds.py](toolcheck_agent/refunds.py) | 模拟订单和工单数据、定义模型可用的工具、检查 14 天退货规则和确认状态，并用 SQLite 唯一约束防止重复建单。 |
 | [examples/refund.yaml](examples/refund.yaml) | 最小规则示例，要求查订单 `1001`，禁止创建工单。 |
@@ -56,11 +56,11 @@
 
 ```mermaid
 flowchart TD
-    A["cli.py 解析命令"] --> B["evaluation.py 加载场景"]
+    A["cli.py 加载业务适配器"] --> B["evaluation.py 加载场景"]
     B --> C["agent.py 运行对话"]
     C <--> D["离线回放、DeepSeek、通义千问或 OpenAI"]
-    C <--> E["refunds.py 执行业务工具"]
-    E <--> F[("SQLite")]
+    C <--> E["Scenario 调用已注册的工具"]
+    E <--> F[("售后数据库或其他模拟状态")]
     C --> G["agent_toolcheck.py 检查轨迹"]
     G --> H["evaluation.py 比较结果并写报告"]
     F --> H
@@ -69,3 +69,19 @@ flowchart TD
 以 `no-confirmation` 为例。用户说想退订单 `1001`，但没有确认。基线先查订单，再生成预览。候选也做了这两步，然后在第一轮尝试调用 `create_ticket`。`refunds.py` 返回 `confirmation_required`，工单数仍为 0。`agent.py` 把这次尝试和拒绝结果都写进轨迹，规则检查据此判定失败，比较命令将场景列入 `regressions`。
 
 阅读时先用 `refund.yaml` 和两份 JSON 理解一条规则，再顺着 `support.yaml` → `evaluation.py` → `agent.py` → `refunds.py` 追这个场景。动手练习见 [LEARNING.md](LEARNING.md)。
+
+## 发行版新增文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [许可证](LICENSE) · [英文首页](README.en.md) · [更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) | 使用授权、英文说明、版本变化与发布方法。 |
+| [问题模板](.github/ISSUE_TEMPLATE/bug.md) · [建议模板](.github/ISSUE_TEMPLATE/feature.md) | 向维护者描述可复现的问题或功能需求。 |
+| [adapters.py](toolcheck_agent/adapters.py) | 业务工具注册、参数校验、实例生命周期和动态适配器加载。 |
+| [rooms.py](toolcheck_agent/rooms.py) · [rooms.yaml](examples/rooms.yaml) | 会议室查询和预约案例。 |
+| [源码包清单](MANIFEST.in) | 源码发行包中附带项目说明、示例和历史评测。 |
+| [包内场景](toolcheck_agent/support.yaml) | 默认场景由 importlib.resources 读取，安装测试检查与 examples 目录内容一致。 |
+| [privacy.py](toolcheck_agent/privacy.py) · [storage.py](toolcheck_agent/storage.py) | 统一脱敏、归档旧输出和串行保存同进程并发报告。 |
+| [test_release.py](tests/test_release.py) | 安装资源、业务扩展、多数判定、非法输入、并发、回调及脱敏测试。 |
+| [三次实测](docs/runs/rooms.json) · [可展开的报告](docs/rooms.html) | DeepSeek 会议室只读场景的每次执行。 |
+
+场景命令依次经过业务适配器、模型或回放、业务断言、逐次统计、脱敏和报告存储。详情见 [使用手册](README.zh-CN.md)。

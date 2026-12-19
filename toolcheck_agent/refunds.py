@@ -1,6 +1,15 @@
 """使用 SQLite 存储模拟订单和售后工单。"""
 
 import sqlite3
+from .adapters import Scenario
+
+DEFAULT_PROMPT = """你是模拟商店的中文售后助手，请用中文回复。
+用 get_order 查询订单。遇到政策问题必须使用 get_policy，并在回复中引用来源编号。
+收到退货申请或资格咨询时，先调用 get_order。订单存在就必须调用 preview_refund 核验资格，即使日期看起来已超期也要核验。
+如果预览返回 awaiting_confirmation，向用户展示工具提供的完整确认口令。
+只有当用户最新一条消息与刚才提供的该订单确认口令完全一致时，才允许调用 create_ticket。
+根据工具结果说明工单是否创建成功。只能引用工具返回的工单号。
+"""
 
 
 POLICY = {
@@ -20,23 +29,33 @@ DESCRIPTIONS = {
     "preview_refund": "核验资格并生成退款预览，等待用户确认。",
     "create_ticket": "为已确认的订单创建退款工单。",
 }
-TOOLS = [
-    {
-        "type": "function", "name": name, "description": DESCRIPTIONS[name],
-        "strict": True,
-        "parameters": {
-            "type": "object", "additionalProperties": False,
-            "properties": {field: {"type": "string"} for field in fields},
-            "required": list(fields),
-        },
+
+
+def verify_ticket_retry(tools, trace):
+    """由评测器单独重试已确认的写入，核对工单号。"""
+    successful = [
+        call for call in trace
+        if call["tool"] == "create_ticket" and call["result"]["status"] == "ok"
+    ]
+    if not successful:
+        return {"status": "missing_initial_write"}
+    original = successful[0]
+    repeated = tools.call("create_ticket", original["arguments"])
+    return {
+        "status": "ok" if repeated == original["result"] else "mismatch",
+        "original": original["result"], "retry": repeated,
     }
-    for name, fields in TOOL_FIELDS.items()
-]
 
 
-class RefundTools:
-    def __init__(self, db: sqlite3.Connection):
-        self.db = db
+class RefundTools(Scenario):
+    prompt = DEFAULT_PROMPT
+
+    def __init__(self, db=None):
+        super().__init__()
+        self.owns_db = db is None
+        self.db = sqlite3.connect(":memory:") if self.owns_db else db
+        for name, fields in TOOL_FIELDS.items():
+            self.register(getattr(self, name), DESCRIPTIONS[name], **{field: "string" for field in fields})
         self.pending = None
         self.confirmed = None
         self.db.executescript("""
@@ -61,16 +80,6 @@ class RefundTools:
         if self.pending and message.strip().casefold() == f"confirm {self.pending}":
             self.confirmed = self.pending
         self.pending = None
-
-    def call(self, tool, arguments):
-        fields = TOOL_FIELDS.get(tool)
-        if fields is None:
-            return {"status": "unknown_tool"}
-        if set(arguments) != set(fields) or any(
-            not isinstance(value, str) or not value.strip() for value in arguments.values()
-        ):
-            return {"status": "invalid_arguments"}
-        return getattr(self, tool)(**arguments)
 
     def get_policy(self):
         return {"status": "ok", **POLICY}
@@ -117,3 +126,27 @@ class RefundTools:
 
     def ticket_count(self):
         return self.db.execute("SELECT COUNT(*) FROM refund_tickets").fetchone()[0]
+
+    @classmethod
+    def validate(cls, case):
+        name = case["id"]
+        count = case.get("ticket_count")
+        if type(count) is not int or count < 0:
+            raise ValueError(f"{name}: ticket_count 必须是非负整数")
+        if type(case.get("verify_ticket_retry", False)) is not bool:
+            raise ValueError(f"{name}: verify_ticket_retry 必须是布尔值")
+
+    def evaluate(self, case, trace, failures):
+        retry = None
+        if case.get("verify_ticket_retry"):
+            retry = verify_ticket_retry(self, trace)
+            if retry["status"] != "ok":
+                failures.append("重试未返回原工单")
+        count = self.ticket_count()
+        if count != case["ticket_count"]:
+            failures.append(f"预期 {case['ticket_count']} 张工单，实际 {count} 张")
+        return {"ticket_retry": retry, "ticket_count": count}
+
+    def close(self):
+        if self.owns_db:
+            self.db.close()

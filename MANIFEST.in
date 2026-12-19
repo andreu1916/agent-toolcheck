@@ -1,0 +1,3 @@
+include README.en.md README.zh-CN.md PROJECT_GUIDE.md LEARNING.md CHANGELOG.md CONTRIBUTING.md
+recursive-include examples *.json *.yaml *.py *.txt
+recursive-include docs *.md *.gif *.json *.html

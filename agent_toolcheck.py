@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from toolcheck_agent.sdk import monitor, tool
+from toolcheck_agent.privacy import redact
 
 
 class ChineseParser(argparse.ArgumentParser):
@@ -33,7 +34,10 @@ def read_trace(filename):
     if not isinstance(calls, list) or any(
         not isinstance(call, dict)
         or not isinstance(call.get("tool"), str)
+        or not call["tool"].strip()
         or not isinstance(call.get("arguments"), dict)
+        or ("turn" in call and (type(call["turn"]) is not int or call["turn"] < 1))
+        or ("result" in call and not isinstance(call["result"], dict))
         for call in calls
     ):
         raise ValueError("调用轨迹必须是包含 tool 和 arguments 的对象列表")
@@ -46,7 +50,7 @@ def check(calls, rules):
     for rule in rules:
         if not isinstance(rule, dict):
             raise ValueError("每条规则必须是键值映射")
-        tool = rule["tool"]
+        tool = rule.get("tool")
         if not isinstance(tool, str) or not tool:
             raise ValueError("tool 必须是非空字符串")
         turn = rule.get("turn")
@@ -55,7 +59,7 @@ def check(calls, rules):
             raise ValueError("turn 必须是正整数")
         if status is not None and not isinstance(status, str):
             raise ValueError("status 必须是字符串")
-        expectation = rule["expect"]
+        expectation = rule.get("expect")
         if expectation not in ("require", "forbid"):
             raise ValueError(f"未知的规则类型 · {expectation}")
         # 先按工具名筛选；指定 arguments 后再比较完整的参数字典。
@@ -89,7 +93,9 @@ def main():
     if sys.argv[1:2] in (["run"], ["compare"]):
         from toolcheck_agent.cli import main as evaluate
         return evaluate()
-    parser = ChineseParser(description=__doc__)
+    parser = ChineseParser(description=__doc__, epilog="更多用法：agent-toolcheck run --help 或 agent-toolcheck compare --help")
+    parser.add_argument("--redact-field", action="append", default=[], help="额外隐藏的字段")
+    parser.add_argument("--no-redact", action="store_true", help="显示原始错误参数")
     parser.add_argument("suite", type=Path, help="YAML 规则文件")
     parser.add_argument("trace", type=Path, help="JSON 调用轨迹文件")
     args = parser.parse_args()
@@ -97,10 +103,15 @@ def main():
         rules = yaml.safe_load(args.suite.read_text(encoding="utf-8"))
         if not isinstance(rules, list):
             raise ValueError("规则文件必须包含规则列表")
-        failures = check(read_trace(args.trace), rules)
+        calls = read_trace(args.trace)
+        failures = check(calls, rules)
+        if not args.no_redact:
+            failures = redact([calls, rules, failures], args.redact_field)[2]
     # 输入错误使用退出码 2，便于脚本区分配置问题和规则失败。
-    except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError) as error:
-        parser.exit(2, f"输入错误 · {error}\n")
+    except yaml.YAMLError:
+        parser.exit(2, "输入错误 · YAML 格式无效。\n")
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        parser.exit(2, f"输入错误 · {redact(str(error))}\n")
 
     if failures:
         for failure in failures:

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "agent-toolcheck"
 version = "0.3.0"
 description = "检查 Python 智能体的工具调用，比较提示词回归并生成中文报告"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]
 
@@ -14,13 +16,18 @@ dependencies = ["PyYAML>=6,<7"]
 openai = ["openai>=2,<3"]
 frameworks = ["langchain-core>=1,<2", "langgraph>=1,<2"]
 
+[project.urls]
+Repository = "https://github.com/andreu1916/agent-toolcheck"
+Issues = "https://github.com/andreu1916/agent-toolcheck/issues"
+
 [project.scripts]
 agent-toolcheck = "agent_toolcheck:main"
+# 仅兼容 0.2 版安装脚本。新项目统一使用 agent-toolcheck。
 agent-toolcheck-eval = "toolcheck_agent.cli:main"
 
 [tool.setuptools]
 py-modules = ["agent_toolcheck"]
 packages = ["toolcheck_agent"]
 
-[tool.setuptools.data-files]
-"share/agent-toolcheck" = ["examples/support.yaml"]
+[tool.setuptools.package-data]
+toolcheck_agent = ["support.yaml"]

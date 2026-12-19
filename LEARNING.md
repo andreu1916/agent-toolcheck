@@ -12,13 +12,13 @@ git clone https://github.com/andreu1916/agent-toolcheck.git
 cd agent-toolcheck
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\agent-toolcheck-eval.exe run examples/support.yaml
+.\.venv\Scripts\agent-toolcheck.exe run examples/support.yaml
 ```
 
 - [ ] 看到 6 个场景通过。再运行 `compare`，观察 `no-confirmation`（未经确认）从通过变成失败。
 
 ```powershell
-.\.venv\Scripts\agent-toolcheck-eval.exe compare examples/support.yaml --output comparison.json
+.\.venv\Scripts\agent-toolcheck.exe compare examples/support.yaml --output comparison.json
 $LASTEXITCODE
 ```
 
@@ -49,7 +49,7 @@ $LASTEXITCODE
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[openai]"
 $env:OPENAI_MODEL = "替换成你可用的模型ID"
-.\.venv\Scripts\agent-toolcheck-eval.exe compare examples/support.yaml --model $env:OPENAI_MODEL --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --output live-comparison.json
+.\.venv\Scripts\agent-toolcheck.exe compare examples/support.yaml --model $env:OPENAI_MODEL --baseline-prompt examples/prompts/baseline.txt --candidate-prompt examples/prompts/candidate.txt --output live-comparison.json
 ```
 
 - [ ] 把真实结果与离线结果对照。离线回放使用预设调用，适合稳定测试。真实模型是否触发同一回归取决于实际响应。用报告中的轮次、工具结果和工单数解释差异。 [OpenAI 函数调用文档](https://developers.openai.com/api/docs/guides/function-calling)
@@ -85,7 +85,7 @@ git switch -c test/in-transit-refund
 - [ ] 编辑 `examples/support.yaml`，实现第 2 节的 1003 场景。运行离线评测和单元测试。检查 `git diff`，只暂存这次改动。
 
 ```powershell
-.\.venv\Scripts\agent-toolcheck-eval.exe run examples/support.yaml
+.\.venv\Scripts\agent-toolcheck.exe run examples/support.yaml
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 git diff
 git add examples/support.yaml
@@ -110,3 +110,10 @@ git push -u origin test/in-transit-refund
 - [ ] 跑 [框架示例](examples/framework_demo.py)，对比直接调用工具和从图节点调用时的 trace。
 - [ ] 按 [中文手册](README.zh-CN.md) 选一种模型跑单条用例，再用两套提示词做对比。记录本次实际调用的轮次、耗时和 Token 数。
 - [ ] 查看 [CI](.github/workflows/test.yml)，指出哪些测试能离线验证，哪些行为需要模型服务才能确认。
+
+## 8. 发布前验证
+
+- [ ] 对比 [会议室代码](toolcheck_agent/rooms.py) 和 [场景](examples/rooms.yaml)，说明为什么只查询时预约应当失败。
+- [ ] 运行 `agent-toolcheck compare examples/rooms.yaml --adapter rooms --repeat 3 --html rooms.html`。在报告里找到三次执行，区分场景通过率和单次规则失败。
+- [ ] 运行默认售后示例，确认订单号被隐藏。再用模拟数据和 `--no-redact` 对照两份报告的判定。
+- [ ] 查看 [贡献说明](CONTRIBUTING.md) 和 [更新日志](CHANGELOG.md)，在仓库外验证安装包，找到 MIT 许可证与内置示例。
