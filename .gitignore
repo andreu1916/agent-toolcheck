@@ -4,3 +4,7 @@ __pycache__/
 .env
 comparison.json
 live-comparison.json
+report.html
+trace.json
+build/
+dist/

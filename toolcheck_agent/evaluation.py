@@ -4,6 +4,9 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
+from time import perf_counter
+
+from .providers import ChatBackend
 
 import yaml
 
@@ -37,10 +40,14 @@ def load_suite(path):
     return cases
 
 
-def run_suite(cases, model=None, prompt=None, variant="baseline"):
+def run_suite(cases, model=None, prompt=None, variant="baseline", provider="openai"):
+    tokens = 0
     results = []
     for case in cases:
-        if model:
+        start = perf_counter()
+        if model and provider != "openai":
+            backend = ChatBackend(provider, model, load_prompt(prompt))
+        elif model:
             backend = OpenAIBackend(model, load_prompt(prompt))
         else:
             baseline = case["replay"]
@@ -63,12 +70,15 @@ def run_suite(cases, model=None, prompt=None, variant="baseline"):
             count = tools.ticket_count()
             if count != case["ticket_count"]:
                 failures.append(f"expected {case['ticket_count']} ticket(s), found {count}")
+            tokens += getattr(backend, "tokens", 0)
             results.append({
+                "duration_ms": round((perf_counter() - start) * 1000), "turns": case["turns"],
                 "id": case["id"], "status": "error" if error else "fail" if failures else "pass",
                 "error": error, "failures": failures, "ticket_count": count,
                 "trace": agent.trace, "answers": agent.answers,
             })
-    return {"model": model or "replay", "results": results}
+    return {"model": f"{provider}/{model}" if model else "replay",
+            "tokens": tokens if model and tokens else None, "results": results}
 
 
 def compare(baseline, candidate):

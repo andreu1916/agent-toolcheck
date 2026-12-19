@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from toolcheck_agent.sdk import monitor, tool
+
 
 def read_trace(filename):
     calls = json.loads(filename.read_text(encoding="utf-8"))
@@ -61,6 +63,10 @@ def check(calls, rules):
 
 
 def main():
+    import sys
+    if sys.argv[1:2] in (["run"], ["compare"]):
+        from toolcheck_agent.cli import main as evaluate
+        return evaluate()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", type=Path)
     parser.add_argument("trace", type=Path)

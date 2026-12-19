@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-toolcheck"
-version = "0.2.0"
+version = "0.3.0"
 description = "Regression checks for Python agent tool calls"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]
 
 [project.optional-dependencies]
-openai = ["openai>=1.66,<3"]
+openai = ["openai>=2,<3"]
+frameworks = ["langchain-core>=1,<2", "langgraph>=1,<2"]
 
 [project.scripts]
 agent-toolcheck = "agent_toolcheck:main"

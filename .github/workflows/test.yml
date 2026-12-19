@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install .
+      - run: python -m pip install ".[frameworks,openai]"
       - run: python -m unittest discover -s tests -v
-      - run: agent-toolcheck-eval run examples/support.yaml
+      - run: agent-toolcheck run examples/support.yaml --html report.html
+      - run: python examples/sdk_demo.py
+      - run: python examples/framework_demo.py

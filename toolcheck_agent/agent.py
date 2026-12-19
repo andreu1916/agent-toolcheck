@@ -30,6 +30,7 @@ class OpenAIBackend:
                 client = OpenAI(timeout=30, max_retries=1)
             except Exception as error:
                 raise AgentError("Could not configure OpenAI. Check OPENAI_API_KEY.") from error
+        self.tokens = 0
         self.client = client
         self.model = model
         self.prompt = prompt
@@ -43,6 +44,8 @@ class OpenAIBackend:
             )
         except Exception as error:
             raise AgentError(f"OpenAI request failed ({type(error).__name__})") from error
+        if getattr(response, "usage", None):
+            self.tokens += response.usage.total_tokens
         if response.status != "completed":
             raise AgentError(f"OpenAI response was {response.status}")
         return [item.model_dump(mode="json", exclude_none=True) for item in response.output]
