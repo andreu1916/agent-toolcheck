@@ -13,16 +13,22 @@
 在 PowerShell 里执行。已克隆的项目可以从创建虚拟环境开始。
 
 ```powershell
-git clone https://github.com/andreu1916/agent-toolcheck.git
-cd agent-toolcheck
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install agent-toolcheck
 .\.venv\Scripts\agent-toolcheck.exe run
 .\.venv\Scripts\agent-toolcheck.exe compare --html report.html --output comparison.json
 Start-Process .\report.html
 ```
 
-基线通过 6 项，候选通过 5 项。比较命令返回 1 是演示预期。报告中展开红色的 **no-confirmation**，检查第三次调用的参数和返回值。也可以下载[示例报告](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html)后用浏览器打开。
+基线通过 6 项，候选通过 5 项。比较命令返回 1 是演示预期。报告中展开红色的「未经确认」，检查第三次调用的参数和返回值。也可以下载[示例报告](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html)后用浏览器打开。
+
+升级已安装的版本可执行 `python -m pip install --upgrade agent-toolcheck`。从 [PyPI](https://pypi.org/project/agent-toolcheck/) 安装后即可使用内置售后场景。后文引用 `examples/` 的命令需要先获取仓库并在仓库根目录运行。下面的 PowerShell 命令沿用刚才创建的虚拟环境。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+git clone https://github.com/andreu1916/agent-toolcheck.git
+cd agent-toolcheck
+```
 
 ## 根据自己的项目选入口
 
@@ -30,7 +36,7 @@ Start-Process .\report.html
 | --- | --- |
 | 已有 JSON 调用日志 | 参考 [pass.json](examples/pass.json) 和 [refund.yaml](examples/refund.yaml)，运行 `agent-toolcheck examples/refund.yaml examples/pass.json`。 |
 | 自己写了 Python Agent | 在工具函数上加 `@tool`，在入口上加 `@monitor`。默认生成 trace.json 和 report.html。[完整示例](examples/sdk_demo.py) |
-| 使用 LangChain 或 LangGraph | 安装 `python -m pip install -e ".[frameworks]"`，运行 `python examples/framework_demo.py`。回调按 run_id 关联调用与结果。[回调源码](toolcheck_agent/callbacks.py) |
+| 使用 LangChain 或 LangGraph | 安装 `python -m pip install "agent-toolcheck[frameworks]"`，运行 `python examples/framework_demo.py`。回调按 run_id 关联调用与结果。[回调源码](toolcheck_agent/callbacks.py) |
 | 评测两个售后提示词 | 使用 compare 并指定模型、两份提示词和报告路径。离线模式用 YAML 中预设的调用复现回归。 |
 
 工具参数和返回值应能序列化为 JSON。装饰器默认写入同名文件，并发运行请分别指定输出路径。场景命令使用 --output 或 --html 时，旧文件会先保存到同目录的 .toolcheck-history 文件夹。SDK 和框架回调只记录接入的工具，轮次由场景运行器记录。分享报告前检查对话和工具数据。
@@ -53,7 +59,7 @@ Start-Process .\report.html
 | --- | --- | --- |
 | DeepSeek | DEEPSEEK_API_KEY | `--provider deepseek --model deepseek-flash` |
 | 通义千问（北京地域） | DASHSCOPE_API_KEY | `--provider qwen --model qwen-plus` |
-| OpenAI | OPENAI_API_KEY | `--provider openai --model 你的模型ID`，先安装 `python -m pip install -e ".[openai]"` |
+| OpenAI | OPENAI_API_KEY | `--provider openai --model 你的模型ID`，先安装 `python -m pip install "agent-toolcheck[openai]"` |
 
 ```powershell
 agent-toolcheck run --provider deepseek --model deepseek-flash --case no-confirmation --html report.html

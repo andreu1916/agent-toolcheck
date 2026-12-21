@@ -4,7 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-toolcheck"
-version = "0.3.1"
+version = "0.3.2"
+authors = [{name = "andreu1916"}]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Testing",
+]
 description = "检查 Python 智能体的工具调用，比较提示词回归并生成中文报告"
 readme = "README.md"
 license = "MIT"
@@ -17,6 +24,9 @@ openai = ["openai>=2,<3"]
 frameworks = ["langchain-core>=1,<2", "langgraph>=1,<2"]
 
 [project.urls]
+Homepage = "https://github.com/andreu1916/agent-toolcheck"
+Documentation = "https://github.com/andreu1916/agent-toolcheck/blob/main/README.zh-CN.md"
+Changelog = "https://github.com/andreu1916/agent-toolcheck/blob/main/CHANGELOG.md"
 Repository = "https://github.com/andreu1916/agent-toolcheck"
 Issues = "https://github.com/andreu1916/agent-toolcheck/issues"
 

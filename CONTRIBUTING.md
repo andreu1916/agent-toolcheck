@@ -26,6 +26,8 @@ agent-toolcheck compare --html report.html
 
 ## 构建发行包
 
+PyPI 使用构建时打包的 README。首页的文档链接使用完整 GitHub 地址，图片使用 raw.githubusercontent.com 的绝对地址。变更后更新版本号并重新构建，发布后从空目录执行 `python -m pip install agent-toolcheck` 和 `agent-toolcheck run`，同时核对 PyPI 页面中的图片与文档入口。
+
 ```sh
 python -m pip install build
 python -m build

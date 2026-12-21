@@ -5,6 +5,7 @@
 ## 1. 准备环境，跑通项目
 
 - [ ] 安装 Git 和 Python 3.10 或更高版本。
+- [ ] 只体验内置场景时，先在独立虚拟环境执行 `python -m pip install agent-toolcheck` 和 `agent-toolcheck run`。下方源码练习使用可编辑安装。
 - [ ] 克隆已有仓库，进入项目目录并创建虚拟环境。以下命令适用于 Windows PowerShell。
 
 ```powershell

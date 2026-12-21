@@ -1,39 +1,42 @@
 # Agent Toolcheck · 智能体工具调用回归测试
 
-[English](README.en.md) · [MIT 许可证](LICENSE) · [发行说明](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
+[English](https://github.com/andreu1916/agent-toolcheck/blob/main/README.en.md) · [MIT 许可证](https://github.com/andreu1916/agent-toolcheck/blob/main/LICENSE) · [发行说明](https://github.com/andreu1916/agent-toolcheck/blob/main/CHANGELOG.md) · [参与贡献](https://github.com/andreu1916/agent-toolcheck/blob/main/CONTRIBUTING.md)
 
-[中文使用手册](README.zh-CN.md) · [评测与错误记录](docs/README.md) · [项目导览](PROJECT_GUIDE.md) · [学习清单](LEARNING.md) · [自动化测试](https://github.com/andreu1916/agent-toolcheck/actions)
+[中文使用手册](https://github.com/andreu1916/agent-toolcheck/blob/main/README.zh-CN.md) · [评测与错误记录](https://github.com/andreu1916/agent-toolcheck/blob/main/docs/README.md) · [项目导览](https://github.com/andreu1916/agent-toolcheck/blob/main/PROJECT_GUIDE.md) · [学习清单](https://github.com/andreu1916/agent-toolcheck/blob/main/LEARNING.md) · [自动化测试](https://github.com/andreu1916/agent-toolcheck/actions)
 
 **用户还没确认退款，智能体就尝试创建工单。后端拦住了写入，测试能发现这次违规吗？**
 
 Agent Toolcheck 记录工具名称、参数和返回结果，按 YAML 规则逐次检查。场景评测还会检查每次调用的对话轮次和最终工单数。下图展示同一笔模拟订单，候选版本在第一轮提前调用了创建工单的工具，数据库里依然是 0 张工单。
 
-![离线回放，订单 1001 在确认前触发了创建工单的请求，后端已拦截](docs/demo.gif)
+![离线回放，订单 1001 在确认前触发了创建工单的请求，后端已拦截](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/demo.gif)
 
-## 安装发行版
+## 从 PyPI 安装
 
-Python 3.10 及以上可直接安装 [v0.3.1 的 wheel](https://github.com/andreu1916/agent-toolcheck/releases/tag/v0.3.1)。下面两行可在仓库外运行。
+使用 Python 3.10 或更高版本，在虚拟环境里运行下面两行即可查看本地评测报告。内置场景无需 Git 或模型密钥。
 
 ```sh
-python -m pip install https://github.com/andreu1916/agent-toolcheck/releases/download/v0.3.1/agent_toolcheck-0.3.1-py3-none-any.whl
+python -m pip install agent-toolcheck
 agent-toolcheck run --html report.html
 ```
 
-## 五分钟体验
+打开 `report.html`，六个售后场景应全部通过。已安装旧版时，运行 `python -m pip install --upgrade agent-toolcheck`。[PyPI 项目页](https://pypi.org/project/agent-toolcheck/) · [发行文件](https://github.com/andreu1916/agent-toolcheck/releases/latest)
 
-准备 Python 3.10 或更高版本及 Git。在虚拟环境中执行以下命令即可离线体验，无需模型密钥。
+## 复现一次回归
+
+```sh
+agent-toolcheck compare --html comparison.html --output comparison.json
+```
+
+打开 `comparison.html`，展开「未经确认」。离线基线通过 6/6，候选通过 5/6。退出码 1 表示捕获到预设的回归。[离线报告](https://github.com/andreu1916/agent-toolcheck/blob/main/docs/comparison.html) · [真实模型的逐轮记录](https://github.com/andreu1916/agent-toolcheck/blob/main/docs/README.md)
+
+## 获取更多示例
+
+后面使用 `examples/` 路径的命令需要示例文件。在已安装工具的环境里克隆仓库并进入项目目录。
 
 ```sh
 git clone https://github.com/andreu1916/agent-toolcheck.git
 cd agent-toolcheck
-python -m pip install -e .
-agent-toolcheck run
-agent-toolcheck compare --html report.html --output comparison.json
 ```
-
-打开 `report.html`，展开「未经确认」。离线基线通过 6/6，候选通过 5/6。命令返回 1 表示捕获到预设的回归。查看 [离线报告](https://raw.githubusercontent.com/andreu1916/agent-toolcheck/main/docs/comparison.html) 或 [真实模型的逐轮记录](docs/README.md)。
-
-只需安装工具时，可以执行 `python -m pip install git+https://github.com/andreu1916/agent-toolcheck.git`。本页使用相对路径的示例从仓库根目录执行。
 
 ## 换成自己的业务
 
@@ -44,7 +47,7 @@ agent-toolcheck run examples/rooms.yaml --adapter rooms --repeat 3
 agent-toolcheck compare examples/rooms.yaml --adapter toolcheck_agent.rooms:Rooms --repeat 3 --html rooms.html
 ```
 
-[会议室适配器](toolcheck_agent/rooms.py) 同时定义工具、模拟状态和最终断言。要接入自己的业务，可继承 `Scenario` 并传入已安装的 Python 模块和类名。[完整接入步骤](README.zh-CN.md) · [会议室实测结果](docs/runs/rooms.json)
+[会议室适配器](https://github.com/andreu1916/agent-toolcheck/blob/main/toolcheck_agent/rooms.py) 同时定义工具、模拟状态和最终断言。要接入自己的业务，可继承 `Scenario` 并传入已安装的 Python 模块和类名。[完整接入步骤](https://github.com/andreu1916/agent-toolcheck/blob/main/README.zh-CN.md) · [会议室实测结果](https://github.com/andreu1916/agent-toolcheck/blob/main/docs/runs/rooms.json)
 
 重复运行时每个场景按严格多数判定，平票单列。单次结果只代表这一次运行。离线脚本适合复现，真实模型的多次运行才会采样模型行为。默认输出隐藏常见密钥、手机号和订单号，使用 `--redact-field customer` 可追加字段。
 
@@ -52,10 +55,10 @@ agent-toolcheck compare examples/rooms.yaml --adapter toolcheck_agent.rooms:Room
 
 | 你手头有什么 | 从这里开始 |
 | --- | --- |
-| 已记录的工具调用 | 用 [规则文件](examples/refund.yaml) 检查 [成功轨迹](examples/pass.json) 或 [失败轨迹](examples/fail.json)。 |
-| 自定义 Python 函数 | 用 [同步和异步装饰器](examples/sdk_demo.py) 记录调用，自动生成报告。 |
-| LangChain 或 LangGraph 应用 | 用 [回调示例](examples/framework_demo.py) 按运行编号关联工具输入和结果。 |
-| 两版售后提示词 | 读取 [场景文件](examples/support.yaml)，比较同一模型执行两版提示词的结果。 |
+| 已记录的工具调用 | 用 [规则文件](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/refund.yaml) 检查 [成功轨迹](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/pass.json) 或 [失败轨迹](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/fail.json)。 |
+| 自定义 Python 函数 | 用 [同步和异步装饰器](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/sdk_demo.py) 记录调用，自动生成报告。 |
+| LangChain 或 LangGraph 应用 | 用 [回调示例](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/framework_demo.py) 按运行编号关联工具输入和结果。 |
+| 两版售后提示词 | 读取 [场景文件](https://github.com/andreu1916/agent-toolcheck/blob/main/examples/support.yaml)，比较同一模型执行两版提示词的结果。 |
 
 ### 记录 Python 工具
 
@@ -78,7 +81,7 @@ support_agent("1001")
 ### 运行框架示例
 
 ```sh
-python -m pip install -e ".[frameworks]"
+python -m pip install "agent-toolcheck[frameworks]"
 python examples/framework_demo.py
 ```
 
@@ -86,7 +89,7 @@ python examples/framework_demo.py
 
 ## 用真实模型比较提示词
 
-支持 [DeepSeek](https://api-docs.deepseek.com/guides/tool_calls/)、[通义千问](https://help.aliyun.com/zh/model-studio/tool-calls) 和 [OpenAI](https://developers.openai.com/api/docs/guides/function-calling)。配置方法见 [中文手册](README.zh-CN.md)。在线运行会产生模型用量，可以先用一个模拟订单试跑。
+支持 [DeepSeek](https://api-docs.deepseek.com/guides/tool_calls/)、[通义千问](https://help.aliyun.com/zh/model-studio/tool-calls) 和 [OpenAI](https://developers.openai.com/api/docs/guides/function-calling)。配置方法见 [中文手册](https://github.com/andreu1916/agent-toolcheck/blob/main/README.zh-CN.md)。在线运行会产生模型用量，可以先用一个模拟订单试跑。
 
 ```sh
 agent-toolcheck run --provider deepseek --model deepseek-flash --case no-confirmation --html report.html
@@ -104,8 +107,8 @@ agent-toolcheck compare --order-id-mode alias --html debug.html
 agent-toolcheck run examples/rooms.yaml --adapter rooms --provider qwen --model qwen-plus --temperature 0 --seed 42 --repeat 3
 ```
 
-第二条命令需要通义千问密钥并会产生用量。采样参数适用范围、跨报告别名和异常排查见 [使用手册](README.zh-CN.md)。[DeepSeek 温度为零的实测记录](docs/runs/sampling.json)
+第二条命令需要通义千问密钥并会产生用量。采样参数适用范围、跨报告别名和异常排查见 [使用手册](https://github.com/andreu1916/agent-toolcheck/blob/main/README.zh-CN.md)。[DeepSeek 温度为零的实测记录](https://github.com/andreu1916/agent-toolcheck/blob/main/docs/runs/sampling.json)
 
 ## 参与开发
 
-运行 `python -m unittest discover -s tests -v` 验证改动。[自动化工作流](.github/workflows/test.yml) 会在 Windows 和 Linux 的 Python 3.10、3.12 环境下安装项目，验证离线场景、装饰器、LangChain 和 LangGraph。提交改动可参考 [分支和合并请求练习](LEARNING.md)。
+运行 `python -m unittest discover -s tests -v` 验证改动。[自动化工作流](https://github.com/andreu1916/agent-toolcheck/blob/main/.github/workflows/test.yml) 会在 Windows 和 Linux 的 Python 3.10、3.12 环境下安装项目，验证离线场景、装饰器、LangChain 和 LangGraph。提交改动可参考 [分支和合并请求练习](https://github.com/andreu1916/agent-toolcheck/blob/main/LEARNING.md)。
